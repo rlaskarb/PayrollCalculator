@@ -1,0 +1,307 @@
+/* 달력 상단 컨트롤 바 */
+.calendar-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cal-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal-month-title {
+  margin: 0 6px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text, #f1f5f9);
+  min-width: 115px;
+  text-align: center;
+}
+
+.cal-nav-btn,
+.cal-today-btn {
+  padding: 8px 12px;
+  font-size: 0.9rem;
+}
+
+.cal-bulk-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* 7열 요일 및 달력 그리드 */
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.calendar-weekdays {
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted, #94a3b8);
+  padding-bottom: 8px;
+}
+
+.calendar-weekdays .sun {
+  color: #f87171;
+}
+.calendar-weekdays .sat {
+  color: #60a5fa;
+}
+
+/* 개별 날짜 칸 */
+.cal-day {
+  background-color: var(--bg, #0f1117);
+  border: 1px solid var(--border, #2a3142);
+  border-radius: 10px;
+  min-height: 78px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    transform 0.1s;
+}
+
+.cal-day:hover {
+  border-color: var(--primary, #38bdf8);
+}
+
+.cal-day.empty {
+  background-color: transparent;
+  border-color: transparent;
+  cursor: default;
+}
+
+.cal-day.today {
+  border: 1.5px solid var(--primary, #38bdf8);
+}
+
+.cal-day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cal-day-num {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text, #e2e8f0);
+}
+
+.cal-day.sun .cal-day-num {
+  color: #f87171;
+}
+.cal-day.sat .cal-day-num {
+  color: #60a5fa;
+}
+
+/* 달력 칸 내부 근무 표시 (주간 / 야간 / 연차 / 휴무) */
+.cal-log-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.cal-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.tag-day {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+.tag-night {
+  background: rgba(168, 85, 247, 0.22);
+  color: #d8b4fe;
+}
+.tag-leave {
+  background: rgba(52, 211, 153, 0.18);
+  color: #6ee7b7;
+}
+.tag-off {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+
+.cal-time-text {
+  font-size: 0.72rem;
+  color: var(--muted, #94a3b8);
+  text-align: center;
+}
+
+/* 출퇴근 입력 모달 */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 999;
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+.modal-card {
+  background-color: var(--card-bg, #181c26);
+  border: 1px solid var(--border, #2f374b);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--text, #ffffff);
+}
+
+.modal-close-btn {
+  background: none;
+  border: none;
+  color: var(--muted, #94a3b8);
+  font-size: 1.3rem;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-time-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* 모달 선택창 및 시간/숫자 입력창 확대 */
+.modal-form select,
+.modal-form input[type="time"],
+.modal-form input[type="number"] {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: var(--bg, #0f1117);
+  border: 1.5px solid var(--border, #333c52);
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.modal-form select:focus,
+.modal-form input[type="time"]:focus,
+.modal-form input[type="number"]:focus {
+  outline: none;
+  border-color: var(--primary, #38bdf8);
+}
+
+/* 설정 영역의 시급·휴게시간 숫자 입력창도 함께 확대 */
+.settings-grid input[type="number"],
+.settings-grid input[type="time"] {
+  min-height: 46px;
+  padding: 10px 12px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* 다크모드 시계 아이콘 흰색 반전 및 확대 */
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  transform: scale(1.25);
+  cursor: pointer;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.modal-actions .btn {
+  min-height: 48px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.modal-actions .btn-primary {
+  flex: 1;
+}
+
+.btn-danger {
+  background-color: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+.settings-card,
+.calendar-card {
+  margin-bottom: 20px;
+}
+
+/* 설정 영역의 시급·휴게시간 숫자 입력창도 함께 확대 */
+.settings-grid input[type="number"],
+.settings-grid input[type="text"],
+.settings-grid input[type="time"] {
+  min-height: 46px;
+  padding: 10px 12px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* 모바일 / 태블릿 반응형 */
+@media (max-width: 640px) {
+  .calendar-weekdays,
+  .calendar-grid {
+    gap: 4px;
+  }
+
+  .cal-day {
+    min-height: 64px;
+    padding: 5px 4px;
+  }
+
+  .cal-tag {
+    font-size: 0.66rem;
+    padding: 2px 3px;
+  }
+
+  .cal-time-text {
+    font-size: 0.65rem;
+  }
+
+  .modal-time-row {
+    grid-template-columns: 1fr;
+  }
+}

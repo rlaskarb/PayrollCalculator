@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>출퇴근 연동 월급 계산기</title>
+    <link rel="stylesheet" href="./pay-css/common.css" />
+    <link rel="stylesheet" href="./pay-css/calendar.css" />
+  </head>
+  <body>
+    <div class="container">
+      <!-- 1. 상단 헤더 & 공제 모드 선택 -->
+      <header class="header">
+        <div class="title-group">
+          <h1>출퇴근 월급 계산기</h1>
+          <p>30분 단위 절사 · 휴게시간 자동 차감 · 4대보험 / 3.3% 명세서</p>
+        </div>
+        <div class="header-controls">
+          <div class="tax-toggle" role="tablist" aria-label="공제 방식 선택">
+            <button type="button" class="active" data-mode="insurance">
+              4대보험 (2026)
+            </button>
+            <button type="button" class="freelance" data-mode="freelance">
+              3.3% 원천징수
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- 2. 근무 및 급여 기준 설정 (맨 위 배치 + 기본 펼침) -->
+      <details class="card settings-card" open>
+        <summary>
+          <span>근무 · 급여 기준 설정</span>
+          <span class="badge">접기 / 펼치기</span>
+        </summary>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="hourlyWage">기본 시급</label>
+            <input
+              type="text"
+              id="hourlyWage"
+              inputmode="numeric"
+              value="10,320"
+            />
+          </div>
+          <div class="field">
+            <label for="stdStart">정규 출근 기준</label>
+            <input type="time" id="stdStart" value="08:30" />
+          </div>
+          <div class="field">
+            <label for="lunchBreak">점심 휴게 (시간)</label>
+            <input type="number" id="lunchBreak" value="1" step="0.5" />
+          </div>
+          <div class="field">
+            <label for="dinnerBreak">저녁 휴게 (시간)</label>
+            <input type="number" id="dinnerBreak" value="0.5" step="0.5" />
+          </div>
+          <div class="field">
+            <label for="dinnerCut">석식 종료 (잔업 시작)</label>
+            <input type="time" id="dinnerCut" value="18:00" />
+          </div>
+          <div class="field">
+            <label for="otRate">평일 잔업 가산율</label>
+            <input type="number" id="otRate" value="1.5" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="holRate">토요 특근 가산율</label>
+            <input type="number" id="holRate" value="1.5" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="nonTaxable">비과세 수당 (식대 등)</label>
+            <input type="number" id="nonTaxable" value="0" step="10000" />
+          </div>
+          <div class="field">
+            <label for="manualIncomeTax">근로소득세 직접입력 (4대보험)</label>
+            <input type="number" id="manualIncomeTax" value="0" step="100" />
+          </div>
+        </div>
+      </details>
+
+      <!-- 3. 일별 출퇴근 달력 -->
+      <section class="card calendar-card" aria-label="일별 출퇴근 달력">
+        <input type="hidden" id="targetMonth" value="2026-12" />
+
+        <div class="calendar-top-bar">
+          <div class="cal-month-nav">
+            <button
+              type="button"
+              class="btn cal-nav-btn"
+              id="prevMonthBtn"
+              aria-label="이전 달"
+            >
+              ◀
+            </button>
+            <h2 class="cal-month-title" id="currentMonthTitle">2026년 12월</h2>
+            <button
+              type="button"
+              class="btn cal-nav-btn"
+              id="nextMonthBtn"
+              aria-label="다음 달"
+            >
+              ▶
+            </button>
+            <button type="button" class="btn cal-today-btn" id="todayBtn">
+              오늘
+            </button>
+          </div>
+
+          <div class="cal-bulk-actions">
+            <button type="button" class="btn btn-primary" id="btnAutoFill">
+              평일 일괄 채우기
+            </button>
+            <button type="button" class="btn" id="btnReset">초기화</button>
+          </div>
+        </div>
+
+        <div class="calendar-weekdays">
+          <div class="sun">일</div>
+          <div>월</div>
+          <div>화</div>
+          <div>수</div>
+          <div>목</div>
+          <div>금</div>
+          <div class="sat">토</div>
+        </div>
+
+        <!-- JS가 1일~말일 달력 칸을 자동으로 채우는 영역 -->
+        <div class="calendar-grid" id="calendarGrid"></div>
+      </section>
+
+      <!-- 4. 상단 요약 카드 (KPI) -->
+      <section class="kpi-grid">
+        <div class="kpi-card highlight">
+          <div class="kpi-label">예상 실수령액 (세후)</div>
+          <div class="kpi-value" id="kpiNetPay">0원</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">세전 급여 합계</div>
+          <div class="kpi-value" id="kpiGrossPay">0원</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">총 공제액</div>
+          <div class="kpi-value minus" id="kpiTotalTax">-0원</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">총 인정 근로시간</div>
+          <div class="kpi-value" id="kpiTotalHours">0h</div>
+        </div>
+      </section>
+
+      <!-- 5. 월급명세서 (좌: 지급 내역 / 우: 공제 내역) -->
+      <section class="payslip-grid">
+        <!-- 지급 내역 -->
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">지급 내역 (세전)</h2>
+            <span class="badge">엑셀 산식 연동</span>
+          </div>
+          <ul class="slip-list">
+            <li class="slip-row">
+              <span
+                >기본근로
+                <span class="slip-sub" id="lblBaseHours"
+                  >(0h · 연차 포함)</span
+                ></span
+              >
+              <span class="slip-amount" id="payBase">0원</span>
+            </li>
+            <li class="slip-row">
+              <span
+                >주휴수당
+                <span class="slip-sub" id="lblJuhyuHours"
+                  >(0주 · 0h)</span
+                ></span
+              >
+              <span class="slip-amount" id="payJuhyu">0원</span>
+            </li>
+            <li class="slip-row">
+              <span
+                >평일 연장근로
+                <span class="slip-sub" id="lblOtHours">(0h × 1.5배)</span></span
+              >
+              <span class="slip-amount" id="payOt">0원</span>
+            </li>
+            <li class="slip-row">
+              <span
+                >휴일 특근근로
+                <span class="slip-sub" id="lblHolHours"
+                  >(0h × 1.5배)</span
+                ></span
+              >
+              <span class="slip-amount" id="payHol">0원</span>
+            </li>
+          </ul>
+          <div class="slip-total">
+            <span>지급 합계</span>
+            <span id="sumGross">0원</span>
+          </div>
+        </article>
+
+        <!-- 공제 내역 -->
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">공제 내역</h2>
+            <span class="badge ok" id="taxModeBadge">4대보험 적용</span>
+          </div>
+
+          <!-- 모드 A: 4대보험 (2026년 근로자 부담분) -->
+          <ul class="slip-list" id="deductInsurance">
+            <li class="slip-row">
+              <span>국민연금 <span class="slip-sub">(4.75%)</span></span>
+              <span class="slip-amount" id="taxNps">0원</span>
+            </li>
+            <li class="slip-row">
+              <span>건강보험 <span class="slip-sub">(3.595%)</span></span>
+              <span class="slip-amount" id="taxNhis">0원</span>
+            </li>
+            <li class="slip-row">
+              <span
+                >장기요양보험
+                <span class="slip-sub">(건보료 × 13.14%)</span></span
+              >
+              <span class="slip-amount" id="taxLtci">0원</span>
+            </li>
+            <li class="slip-row">
+              <span>고용보험 <span class="slip-sub">(0.9%)</span></span>
+              <span class="slip-amount" id="taxEi">0원</span>
+            </li>
+            <li class="slip-row">
+              <span
+                >근로소득세 + 지방소득세
+                <span class="slip-sub">(간이세액)</span></span
+              >
+              <span class="slip-amount" id="taxIncome">0원</span>
+            </li>
+          </ul>
+
+          <!-- 모드 B: 3.3% 원천징수 -->
+          <ul class="slip-list hidden" id="deductFreelance">
+            <li class="slip-row">
+              <span>사업소득세 <span class="slip-sub">(3.0%)</span></span>
+              <span class="slip-amount" id="taxBizIncome">0원</span>
+            </li>
+            <li class="slip-row">
+              <span>지방소득세 <span class="slip-sub">(0.3%)</span></span>
+              <span class="slip-amount" id="taxBizLocal">0원</span>
+            </li>
+          </ul>
+
+          <div class="slip-total">
+            <span>공제 합계</span>
+            <span id="sumDeduction" style="color: var(--danger)">-0원</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- 6. 주차별 주휴수당 판정 -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">주차별 주휴수당 판정</h2>
+          <span class="slip-sub">주간 기본근로 40시간 이상 시 8시간 부여</span>
+        </div>
+        <div class="week-grid" id="weekSummary">
+          <div class="week-chip">
+            <div class="week-chip-top">
+              <span>1주차 (1~7일)</span><span class="badge">대기</span>
+            </div>
+            <strong class="num">0h / 40h</strong>
+          </div>
+          <div class="week-chip">
+            <div class="week-chip-top">
+              <span>2주차 (8~14일)</span><span class="badge">대기</span>
+            </div>
+            <strong class="num">0h / 40h</strong>
+          </div>
+          <div class="week-chip">
+            <div class="week-chip-top">
+              <span>3주차 (15~21일)</span><span class="badge">대기</span>
+            </div>
+            <strong class="num">0h / 40h</strong>
+          </div>
+          <div class="week-chip">
+            <div class="week-chip-top">
+              <span>4주차 (22~28일)</span><span class="badge">대기</span>
+            </div>
+            <strong class="num">0h / 40h</strong>
+          </div>
+          <div class="week-chip">
+            <div class="week-chip-top">
+              <span>5주차 (29~31일)</span><span class="badge">대기</span>
+            </div>
+            <strong class="num">0h / 40h</strong>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 날짜 클릭 시 열리는 출퇴근 입력 모달 -->
+    <div
+      id="workModal"
+      class="modal-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modalDateTitle">2026-12-13 근무 입력</h3>
+          <button
+            type="button"
+            id="closeModalBtn"
+            class="modal-close-btn"
+            aria-label="닫기"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form id="workLogForm" class="modal-form">
+          <input type="hidden" id="workDateInput" />
+
+          <div class="field">
+            <label for="shiftTypeInput">근무 구분</label>
+            <select id="shiftTypeInput">
+              <option value="day">주간근무</option>
+              <option value="night">야간근무</option>
+              <option value="leave">연차</option>
+              <option value="off">휴무</option>
+            </select>
+          </div>
+
+          <div class="modal-time-row" id="timeInputGroup">
+            <div class="field">
+              <label for="startTimeInput">출근 시간</label>
+              <input type="time" id="startTimeInput" value="08:30" />
+            </div>
+            <div class="field">
+              <label for="endTimeInput">퇴근 시간</label>
+              <input type="time" id="endTimeInput" value="17:30" />
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button
+              type="button"
+              id="deleteLogBtn"
+              class="btn btn-danger hidden"
+            >
+              기록 삭제
+            </button>
+            <button type="submit" class="btn btn-primary">저장</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="./pas-js/calendar.js"></script>
+    <script src="./pas-js/logic.js"></script>
+  </body>
+</html>
