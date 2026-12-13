@@ -1,6 +1,7 @@
 # 출퇴근 연동 월급 계산기 (PayrollCalculator)
 
-## [![출퇴근 월급 계산기 바로가기](https://img.shields.io/badge/LIVE_DEMO-출퇴근_월급_계산기_바로가기-0284c7?style=for-the-badge&logo=googlechrome&logoColor=white)](https://rlaskarb20.mycafe24.com/payrollcalculator/)
+## ##  [👉 출퇴근 월급 계산기 바로가기 ](https://rlaskarb20.mycafe24.com/payrollcalculator/)  
+
 <img width="2560" height="2041" alt="image" src="https://github.com/user-attachments/assets/8e81b222-61fc-469d-82da-9b35600deb6d" />
 
 달력에 일별 출퇴근(주간·야간·연차·휴무)을 기록하면 근무시간과 가산수당, 주휴수당, 4대보험 및 3.3% 공제액을 자동 계산해 주는 웹 애플리케이션입니다.
