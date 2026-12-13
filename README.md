@@ -1,6 +1,6 @@
 # 출퇴근 연동 월급 계산기 (PayrollCalculator)
 
-## ##  [👉 출퇴근 월급 계산기 바로가기 ](https://rlaskarb20.mycafe24.com/payrollcalculator/)  
+##  [👉 출퇴근 월급 계산기  ](https://rlaskarb20.mycafe24.com/payrollcalculator/)  
 
 <img width="2560" height="2041" alt="image" src="https://github.com/user-attachments/assets/8e81b222-61fc-469d-82da-9b35600deb6d" />
 
