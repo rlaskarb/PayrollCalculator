@@ -1,3 +1,50 @@
+/* 맨 위에 배치된 설정 카드와 달력 사이 간격 확보 */
+.settings-card,
+.calendar-card {
+  margin-bottom: 20px;
+}
+
+/* 설정 영역 4열 × 3줄 배치 (모바일·태블릿 2열) */
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.settings-grid .field {
+  min-width: 0;
+}
+
+.settings-grid label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-grid input[type="number"],
+.settings-grid input[type="text"],
+.settings-grid input[type="time"],
+.settings-grid select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: var(--bg, #0f1117);
+  border: 1.5px solid var(--border, #333c52);
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.settings-grid input:focus,
+.settings-grid select:focus {
+  outline: none;
+  border-color: var(--primary, #38bdf8);
+}
+
 /* 달력 상단 컨트롤 바 */
 .calendar-top-bar {
   display: flex;
@@ -34,19 +81,20 @@
   gap: 8px;
 }
 
-/* 7열 요일 및 달력 그리드 */
+/* 7열 요일 및 달력 그리드 (minmax(0, 1fr)로 균등 폭 고정) */
 .calendar-weekdays,
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
+  width: 100%;
 }
 
 .calendar-weekdays {
   text-align: center;
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--muted, #94a3b8);
+  color: var(--text-muted, #94a3b8);
   padding-bottom: 8px;
 }
 
@@ -57,16 +105,18 @@
   color: #60a5fa;
 }
 
-/* 개별 날짜 칸 */
+/* 개별 날짜 칸 (min-width: 0 + overflow: hidden으로 삐져나감 방지) */
 .cal-day {
   background-color: var(--bg, #0f1117);
   border: 1px solid var(--border, #2a3142);
   border-radius: 10px;
+  min-width: 0;
   min-height: 78px;
   padding: 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  overflow: hidden;
   cursor: pointer;
   transition:
     border-color 0.15s,
@@ -91,27 +141,53 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 
 .cal-day-num {
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--text, #e2e8f0);
+  flex-shrink: 0;
 }
 
-.cal-day.sun .cal-day-num {
+.cal-day.sun .cal-day-num,
+.cal-day.holiday .cal-day-num {
   color: #f87171;
 }
 .cal-day.sat .cal-day-num {
   color: #60a5fa;
 }
 
-/* 달력 칸 내부 근무 표시 (주간 / 야간 / 연차 / 휴무) */
+/* 법정 공휴일 이름 표시 */
+.cal-holiday-name {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #f87171;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  text-align: right;
+}
+
+/* 달력 칸 내부 근무 표시 */
 .cal-log-info {
   display: flex;
   flex-direction: column;
   gap: 3px;
   margin-top: 6px;
+  min-width: 0;
+  width: 100%;
+}
+
+.cal-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
 }
 
 .cal-tag {
@@ -120,6 +196,10 @@
   padding: 2px 6px;
   border-radius: 4px;
   text-align: center;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tag-day {
@@ -130,6 +210,15 @@
   background: rgba(168, 85, 247, 0.22);
   color: #d8b4fe;
 }
+.tag-special {
+  background: rgba(251, 146, 60, 0.22);
+  color: #fdba74;
+}
+.tag-holiday {
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+}
 .tag-leave {
   background: rgba(52, 211, 153, 0.18);
   color: #6ee7b7;
@@ -138,14 +227,96 @@
   background: rgba(148, 163, 184, 0.16);
   color: #cbd5e1;
 }
+.tag-absent {
+  background: rgba(248, 113, 113, 0.18);
+  color: #fca5a5;
+}
 
 .cal-time-text {
   font-size: 0.72rem;
-  color: var(--muted, #94a3b8);
+  color: var(--text-muted, #94a3b8);
   text-align: center;
+  line-height: 1.2;
 }
 
-/* 출퇴근 입력 모달 */
+.cal-sub-note {
+  font-size: 0.66rem;
+  text-align: center;
+  color: var(--text-muted, #94a3b8);
+  line-height: 1.2;
+}
+
+.cal-sub-note.keep {
+  color: #6ee7b7;
+}
+.cal-sub-note.drop {
+  color: #fca5a5;
+}
+
+/* 공제 내역 - 근로소득세 직접 수정 토글 */
+.slip-label-with-btn {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.inline-edit-btn {
+  padding: 2px 7px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  background-color: rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--border, #333c52);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.inline-edit-btn:hover,
+.inline-edit-btn.active {
+  color: #7dd3fc;
+  border-color: #38bdf8;
+  background-color: rgba(56, 189, 248, 0.14);
+}
+
+.slip-sub-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin-top: -4px;
+  border-radius: 8px;
+  background-color: var(--bg, #0f1117);
+  border: 1px dashed var(--border, #333c52);
+}
+
+.slip-sub-row.hidden {
+  display: none;
+}
+
+.manual-tax-label {
+  font-size: 0.78rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+.manual-tax-input {
+  width: 130px;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
+  color: #ffffff;
+  background-color: var(--surface, #181c26);
+  border: 1px solid var(--border, #333c52);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+ * 출퇴근 입력 모달 (모바일 화면 초과 방지 + 내부 스크롤 지원)
+ * ========================================================================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -154,6 +325,8 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 999;
 }
 
@@ -162,18 +335,24 @@
 }
 
 .modal-card {
-  background-color: var(--card-bg, #181c26);
+  background-color: var(--surface, #181c26);
   border: 1px solid var(--border, #2f374b);
   border-radius: 16px;
   width: 100%;
   max-width: 420px;
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow-y: auto;
+  margin: auto;
   padding: 24px;
+  box-sizing: border-box;
 }
 
 .modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   margin-bottom: 18px;
 }
 
@@ -181,15 +360,17 @@
   margin: 0;
   font-size: 1.15rem;
   color: var(--text, #ffffff);
+  word-break: keep-all;
 }
 
 .modal-close-btn {
   background: none;
   border: none;
-  color: var(--muted, #94a3b8);
+  color: var(--text-muted, #94a3b8);
   font-size: 1.3rem;
   padding: 4px 8px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .modal-form {
@@ -198,20 +379,25 @@
   gap: 16px;
 }
 
+.modal-form .field {
+  min-width: 0;
+}
+
 .modal-time-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
-/* 모달 선택창 및 시간/숫자 입력창 확대 */
+/* 모달 선택창 및 시간 입력창 */
 .modal-form select,
-.modal-form input[type="time"],
-.modal-form input[type="number"] {
+.modal-form input[type="time"] {
   width: 100%;
-  min-height: 52px;
-  padding: 12px 14px;
-  font-size: 1.2rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 50px;
+  padding: 10px 12px;
+  font-size: 1.1rem;
   font-weight: 700;
   color: #ffffff;
   background-color: var(--bg, #0f1117);
@@ -221,37 +407,140 @@
 }
 
 .modal-form select:focus,
-.modal-form input[type="time"]:focus,
-.modal-form input[type="number"]:focus {
+.modal-form input[type="time"]:focus {
   outline: none;
   border-color: var(--primary, #38bdf8);
 }
 
-/* 설정 영역의 시급·휴게시간 숫자 입력창도 함께 확대 */
-.settings-grid input[type="number"],
-.settings-grid input[type="time"] {
-  min-height: 46px;
+/* 주간 / 야간 좌우 버튼 토글 */
+.shift-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.shift-btn {
+  min-height: 48px;
   padding: 10px 12px;
-  font-size: 1.1rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border, #333c52);
+  background-color: var(--bg, #0f1117);
+  color: var(--text-muted, #94a3b8);
+  font-size: 1rem;
   font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.shift-btn:hover {
+  border-color: var(--primary, #38bdf8);
+  color: var(--text, #f1f5f9);
+}
+
+.shift-btn[data-shift="day"].active {
+  background-color: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+.shift-btn[data-shift="night"].active {
+  background-color: rgba(168, 85, 247, 0.24);
+  border-color: #a855f7;
+  color: #d8b4fe;
+}
+
+/* 특근 적용 체크박스 카드 */
+.special-check-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border, #333c52);
+  background-color: var(--bg, #0f1117);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.special-check-box:has(input:checked) {
+  border-color: #fb923c;
+  background-color: rgba(251, 146, 60, 0.12);
+}
+
+.special-check-box input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #fb923c;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.special-check-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.special-check-text strong {
+  font-size: 0.94rem;
+  color: var(--text, #f1f5f9);
+}
+
+.special-check-text small {
+  font-size: 0.76rem;
+  color: var(--text-muted, #94a3b8);
+  line-height: 1.35;
+}
+
+/* 모달 내 휴무·연차·결근 안내 박스 */
+.shift-notice {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  background-color: rgba(148, 163, 184, 0.12);
+  border: 1px solid var(--border, #333c52);
+  color: #cbd5e1;
+}
+
+.shift-notice.is-keep {
+  background-color: rgba(52, 211, 153, 0.1);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+}
+
+.shift-notice.is-drop {
+  background-color: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+}
+
+.shift-notice.hidden {
+  display: none;
 }
 
 /* 다크모드 시계 아이콘 흰색 반전 및 확대 */
 input[type="time"]::-webkit-calendar-picker-indicator {
   filter: invert(1);
-  transform: scale(1.25);
+  transform: scale(1.15);
   cursor: pointer;
 }
 
 .modal-actions {
   display: flex;
   gap: 10px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .modal-actions .btn {
-  min-height: 48px;
-  font-size: 1rem;
+  min-height: 46px;
+  font-size: 0.98rem;
   font-weight: 700;
 }
 
@@ -265,42 +554,351 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   border-color: #dc2626;
 }
 
-.settings-card,
-.calendar-card {
-  margin-bottom: 20px;
+/* ==========================================================================
+ * 주차별 주휴수당 판정 (PC: 텍스트 뱃지 / 모바일: 신호등 불빛)
+ * ========================================================================== */
+.week-chip.is-carryover {
+  border-style: dashed;
+  opacity: 0.85;
 }
 
-/* 설정 영역의 시급·휴게시간 숫자 입력창도 함께 확대 */
-.settings-grid input[type="number"],
-.settings-grid input[type="text"],
-.settings-grid input[type="time"] {
-  min-height: 46px;
-  padding: 10px 12px;
-  font-size: 1.1rem;
-  font-weight: 700;
+.week-chip-top {
+  align-items: center;
+  gap: 6px;
 }
 
-/* 모바일 / 태블릿 반응형 */
+.week-label {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.week-sub-note {
+  margin-left: 0;
+  font-size: 0.72rem;
+}
+
+/* PC용 상태별 뱃지 색상 */
+.week-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.week-badge.is-pass {
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+}
+
+.week-badge.is-carryover {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+
+.week-badge.is-absent {
+  background: rgba(251, 113, 133, 0.16);
+  color: #fb7185;
+}
+
+.week-badge.is-short {
+  background: rgba(251, 113, 133, 0.12);
+  color: #fda4af;
+}
+
+/* PC에서는 불빛 숨김 (글자만 표시) */
+.week-badge .status-dot {
+  display: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* 모바일용 안내 범례 (PC 숨김) */
+.week-legend-mobile {
+  display: none;
+}
+
+/* ==========================================================================
+ * 태블릿 / 모바일 반응형 최적화
+ * ========================================================================== */
+@media (max-width: 900px) {
+  .settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
 @media (max-width: 640px) {
+  /* 화면 전체 가로 넘침 방지 & 모바일 여백 축소로 달력 폭 확보 */
+  body {
+    padding: 14px 10px 48px;
+    overflow-x: hidden;
+  }
+
+  .card {
+    padding: 14px 12px;
+  }
+
+  .calendar-card {
+    padding: 14px 8px;
+  }
+
+  /* 모바일 입력 시 자동 줌 방지(16px 유지) */
+  .settings-grid input[type="number"],
+  .settings-grid input[type="text"],
+  .settings-grid input[type="time"],
+  .settings-grid select {
+    font-size: 16px;
+    min-height: 42px;
+    padding: 8px 10px;
+  }
+
+  /* 달력 상단 바: 월 이동 + 일괄 버튼 깔끔하게 2단 정렬 */
+  .calendar-top-bar {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .cal-month-nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .cal-month-title {
+    font-size: 1.05rem;
+    min-width: auto;
+    margin: 0;
+    flex: 1;
+  }
+
+  .cal-nav-btn,
+  .cal-today-btn {
+    padding: 6px 10px;
+    font-size: 0.82rem;
+  }
+
+  .cal-bulk-actions {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .cal-bulk-actions .btn {
+    flex: 1;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+  }
+
+  /* 달력 7열 모바일 압축 레이아웃 */
   .calendar-weekdays,
   .calendar-grid {
-    gap: 4px;
+    gap: 3px;
+  }
+
+  .calendar-weekdays {
+    font-size: 0.74rem;
+    padding-bottom: 6px;
   }
 
   .cal-day {
-    min-height: 64px;
-    padding: 5px 4px;
+    min-height: 66px;
+    padding: 4px 2px;
+    border-radius: 7px;
+  }
+
+  /* 모바일에서는 날짜 숫자와 공휴일명을 세로로 배치해 겹침 방지 */
+  .cal-day-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+
+  .cal-day-num {
+    font-size: 0.76rem;
+    line-height: 1.1;
+  }
+
+  .cal-holiday-name {
+    max-width: 100%;
+    text-align: left;
+    font-size: 0.54rem;
+    line-height: 1.1;
+  }
+
+  .cal-log-info {
+    margin-top: 3px;
+    gap: 2px;
+  }
+
+  .cal-tag-row {
+    gap: 2px;
   }
 
   .cal-tag {
-    font-size: 0.66rem;
-    padding: 2px 3px;
+    font-size: 0.58rem;
+    padding: 1px 3px;
+    line-height: 1.25;
   }
 
   .cal-time-text {
-    font-size: 0.65rem;
+    font-size: 0.56rem;
+    line-height: 1.15;
+    letter-spacing: -0.04em;
+    word-break: break-all;
   }
 
+  .cal-sub-note {
+    font-size: 0.54rem;
+    line-height: 1.15;
+  }
+
+  .only-desktop {
+    display: none;
+  }
+
+  /* 모바일 모달: 화면 폭·높이 안에 딱 맞게 고정 */
+  .modal-backdrop {
+    padding: 12px;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: calc(100vw - 24px);
+    max-height: 86dvh;
+    padding: 18px 14px;
+    border-radius: 14px;
+  }
+
+  .modal-header {
+    margin-bottom: 12px;
+  }
+
+  .modal-header h3 {
+    font-size: 1rem;
+  }
+
+  .modal-form {
+    gap: 12px;
+  }
+
+  .modal-form select,
+  .modal-form input[type="time"] {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 16px;
+  }
+
+  .shift-btn {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 0.94rem;
+  }
+
+  .special-check-box {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .special-check-text strong {
+    font-size: 0.88rem;
+  }
+
+  .special-check-text small {
+    font-size: 0.72rem;
+  }
+
+  /* 출근·퇴근을 가로 2열로 유지해 모달 세로 높이 절약 */
+  .modal-time-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .modal-actions .btn {
+    min-height: 44px;
+    font-size: 0.94rem;
+  }
+
+  .slip-sub-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .manual-tax-input {
+    width: 100%;
+  }
+
+  .week-label {
+    font-size: 0.74rem;
+  }
+
+  /* 모바일에서는 글자 뱃지를 숨기고 LED 신호등만 표시 */
+  .week-badge {
+    padding: 0;
+    background: transparent !important;
+    border: none;
+  }
+
+  .week-badge .badge-text {
+    display: none;
+  }
+
+  .week-badge .status-dot {
+    display: inline-block;
+  }
+
+  /* 녹색불: 지급 */
+  .week-badge.is-pass .status-dot {
+    background-color: #34d399;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.75);
+  }
+
+  /* 파란불: 다음 달 이월 */
+  .week-badge.is-carryover .status-dot {
+    background-color: #38bdf8;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+  }
+
+  /* 빨간불: 결근 제외 및 미달
+     ※ '미달'만 노란불로 구분하고 싶다면 .is-short 블록을 분리해 #fbbf24로 바꾸세요. */
+  .week-badge.is-absent .status-dot,
+  .week-badge.is-short .status-dot {
+    background-color: #fb7185;
+    box-shadow: 0 0 8px rgba(251, 113, 133, 0.75);
+  }
+
+  /* 꺼진 불: 대기(기록 없음) */
+  .week-badge.is-wait .status-dot {
+    background-color: #475569;
+    box-shadow: none;
+  }
+
+  /* (선택) 모바일 범례 표시 */
+  .week-legend-mobile {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.72rem;
+    color: var(--text-muted, #94a3b8);
+  }
+
+  .week-legend-mobile span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .week-legend-mobile i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+}
+
+/* 아주 좁은 구형/폴더블 접힌 화면(360px 미만) 대응 */
+@media (max-width: 360px) {
   .modal-time-row {
     grid-template-columns: 1fr;
   }

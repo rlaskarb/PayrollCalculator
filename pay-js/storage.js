@@ -1,0 +1,240 @@
+/**
+ * ============================================================================
+ * 출퇴근 월급계산기 - 데이터 저장소 및 공통 규칙 (storage.js)
+ * ----------------------------------------------------------------------------
+ * 추후 localStorage -> 서버 DB(Supabase 등)로 전환 시 이 파일만 교체하면 됩니다.
+ * ============================================================================
+ */
+(function (App) {
+  const STORAGE_KEY = "halla_salary_logs_v1";
+  const SETTINGS_KEY = "halla_salary_settings_v1";
+
+  // 새로고침 시 항상 초기화될 기본 최저시급 (연도별 확정 시급 반영 시 여기만 수정)
+  const DEFAULT_MIN_WAGE = "10,320";
+
+  // 정상근무(주간/야간) 기본 출퇴근 시간
+  const SHIFT_DEFAULTS = {
+    day: { start: "08:30", end: "17:30", label: "주간", className: "tag-day" },
+    night: {
+      start: "20:30",
+      end: "05:30",
+      label: "야간",
+      className: "tag-night",
+    },
+  };
+
+  // 근무 구분별 기본 속성 (일당 지급 여부 / 주휴수당 판정 유지 여부)
+  const TYPE_RULES = {
+    work: { label: "정상근무", isPaidDay: true, countsForWeeklyHoliday: true },
+    off: { label: "휴무", isPaidDay: false, countsForWeeklyHoliday: true },
+    leave: { label: "연차", isPaidDay: true, countsForWeeklyHoliday: true },
+    absent: { label: "결근", isPaidDay: false, countsForWeeklyHoliday: false },
+  };
+
+  // 숫자 문자열에 천 단위 콤마 적용 ("10320" -> "10,320")
+  function formatWithComma(value) {
+    const digits = String(value).replace(/[^\d]/g, "");
+    if (!digits) return "";
+    return Number(digits).toLocaleString("ko-KR");
+  }
+
+  // 콤마 제거 후 순수 숫자로 변환 ("10,320" -> 10320)
+  function getCleanNumber(value) {
+    return Number(String(value).replace(/[^\d]/g, "")) || 0;
+  }
+  window.getCleanNumber = getCleanNumber;
+
+  // 입력값 숫자 읽기 (0도 유효값으로 유지)
+  function readNumber(id, fallback) {
+    const el = document.getElementById(id);
+    if (!el) return fallback;
+    const raw = String(el.value).replace(/,/g, "").trim();
+    if (raw === "") return fallback;
+    const num = Number(raw);
+    return Number.isFinite(num) ? num : fallback;
+  }
+
+  // 이전 버전 저장 데이터(day/night)도 새 구조(isSpecial 포함)로 자동 변환
+  function normalizeLog(raw) {
+    if (!raw || typeof raw !== "object") return null;
+
+    let type = raw.type;
+    let shift = raw.shift || "";
+
+    if (type === "day" || type === "night") {
+      shift = type;
+      type = "work";
+    }
+
+    if (!TYPE_RULES[type]) return null;
+
+    const rule = TYPE_RULES[type];
+
+    if (type === "work") {
+      const validShift = shift === "night" ? "night" : "day";
+      const defaults = SHIFT_DEFAULTS[validShift];
+      return {
+        type: "work",
+        shift: validShift,
+        isSpecial: Boolean(raw.isSpecial),
+        start: raw.start || defaults.start,
+        end: raw.end || defaults.end,
+        isPaidDay: rule.isPaidDay,
+        countsForWeeklyHoliday: rule.countsForWeeklyHoliday,
+      };
+    }
+
+    return {
+      type,
+      shift: "",
+      isSpecial: false,
+      start: "",
+      end: "",
+      isPaidDay: rule.isPaidDay,
+      countsForWeeklyHoliday: rule.countsForWeeklyHoliday,
+    };
+  }
+
+  function loadLogs() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+      const normalized = {};
+      Object.keys(parsed).forEach((dateStr) => {
+        const entry = normalizeLog(parsed[dateStr]);
+        if (entry) normalized[dateStr] = entry;
+      });
+      return normalized;
+    } catch {
+      return {};
+    }
+  }
+
+  function saveLogs(logs) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+  }
+
+  function upsertLog(dateStr, rawLog) {
+    const logs = loadLogs();
+    const normalized = normalizeLog(rawLog);
+    if (!normalized) return logs;
+    logs[dateStr] = normalized;
+    saveLogs(logs);
+    return logs;
+  }
+
+  function deleteLog(dateStr) {
+    const logs = loadLogs();
+    delete logs[dateStr];
+    saveLogs(logs);
+    return logs;
+  }
+
+  // 해당 월의 비어 있는 평일(월~금)에 기본 근무 일괄 입력
+  // - 평일에 낀 법정 공휴일은 자동으로 휴무(유급휴일) 처리
+  function fillWeekdaysByMonth(year, month, templateLog, overwrite = false) {
+    const logs = loadLogs();
+    const monthStr = String(month).padStart(2, "0");
+    const lastDate = new Date(year, month, 0).getDate();
+    const normalizedTemplate = normalizeLog(templateLog);
+    const holidayTemplate = normalizeLog({ type: "off" });
+
+    if (!normalizedTemplate) {
+      return { addedCount: 0, skippedCount: 0 };
+    }
+
+    let addedCount = 0;
+    let skippedCount = 0;
+
+    for (let day = 1; day <= lastDate; day++) {
+      const dow = new Date(year, month - 1, day).getDay(); // 0:일 ~ 6:토
+      if (dow === 0 || dow === 6) continue; // 주말 제외
+
+      const dateStr = `${year}-${monthStr}-${String(day).padStart(2, "0")}`;
+
+      if (!overwrite && logs[dateStr]) {
+        skippedCount += 1;
+        continue;
+      }
+
+      const isHoliday = App.holidays && App.holidays.isPublicHoliday(dateStr);
+      logs[dateStr] = isHoliday
+        ? { ...holidayTemplate }
+        : { ...normalizedTemplate };
+      addedCount += 1;
+    }
+
+    if (addedCount > 0) {
+      saveLogs(logs);
+    }
+
+    return { addedCount, skippedCount };
+  }
+
+  // [추가] 현재 보고 있는 월의 기록만 일괄 삭제 (다른 달 기록은 안전하게 유지)
+  function clearLogsByMonth(year, month) {
+    const logs = loadLogs();
+    const prefix = `${year}-${String(month).padStart(2, "0")}-`;
+    let deletedCount = 0;
+
+    Object.keys(logs).forEach((dateStr) => {
+      if (dateStr.startsWith(prefix)) {
+        delete logs[dateStr];
+        deletedCount += 1;
+      }
+    });
+
+    if (deletedCount > 0) {
+      saveLogs(logs);
+    }
+
+    return deletedCount;
+  }
+
+  function getLogsByMonth(year, month) {
+    const all = loadLogs();
+    const prefix = `${year}-${String(month).padStart(2, "0")}-`;
+    return Object.keys(all)
+      .filter((dateStr) => dateStr.startsWith(prefix))
+      .sort()
+      .map((dateStr) => ({ date: dateStr, ...all[dateStr] }));
+  }
+
+  function isWeeklyHolidayEligible(weekLogs) {
+    return !weekLogs.some(
+      (item) => item && item.countsForWeeklyHoliday === false,
+    );
+  }
+
+  function loadRawSettings() {
+    try {
+      return JSON.parse(localStorage.getItem(SETTINGS_KEY));
+    } catch (e) {
+      console.error("설정 불러오기 오류:", e);
+      return null;
+    }
+  }
+
+  function saveRawSettings(data) {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(data));
+  }
+
+  App.storage = {
+    DEFAULT_MIN_WAGE,
+    SHIFT_DEFAULTS,
+    TYPE_RULES,
+    formatWithComma,
+    getCleanNumber,
+    readNumber,
+    normalizeLog,
+    loadLogs,
+    saveLogs,
+    upsertLog,
+    deleteLog,
+    fillWeekdaysByMonth,
+    clearLogsByMonth,
+    getLogsByMonth,
+    isWeeklyHolidayEligible,
+    loadRawSettings,
+    saveRawSettings,
+  };
+})((window.PayrollApp = window.PayrollApp || {}));
