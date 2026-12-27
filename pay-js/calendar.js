@@ -27,7 +27,6 @@
   };
 
   // 상단 설정(정규 출근 기준 + 8시간 + 점심 휴게)을 반영한 평일 기본 근무 템플릿 생성
-  // 예: 출근 08:30 + 점심 1h -> 08:30 ~ 17:30 / 출근 09:00 + 점심 1h -> 09:00 ~ 18:00
   function getDefaultWeekdayTemplate() {
     const s = App.settings ? App.settings.getSettings() : null;
     const startStr = s?.stdStart || SHIFT_DEFAULTS.day.start;
@@ -37,7 +36,7 @@
     if (startStr.includes(":")) {
       const [h, m] = startStr.split(":").map(Number);
       if (Number.isFinite(h) && Number.isFinite(m)) {
-        const totalMin = (h * 60 + m + 480 + lunchMin) % 1440; // 기본 8시간(480분) + 점심
+        const totalMin = (h * 60 + m + 480 + lunchMin) % 1440;
         const endH = String(Math.floor(totalMin / 60)).padStart(2, "0");
         const endM = String(totalMin % 60).padStart(2, "0");
         endStr = `${endH}:${endM}`;
@@ -53,8 +52,18 @@
     };
   }
 
-  function buildDayContent(log, dateStr) {
+  // 하루 예상 일당 배지 HTML 생성 (PC: "82,560원" / 모바일: "82,560")
+  function buildDayPayHtml(log, dateStr, settings) {
+    if (!log || !settings || !App.logic || !App.logic.calcDayPay) return "";
+    const pay = App.logic.calcDayPay({ date: dateStr, ...log }, settings);
+    if (pay <= 0) return "";
+    return `<span class="cal-pay-text">${pay.toLocaleString("ko-KR")}<span class="only-desktop">원</span></span>`;
+  }
+
+  function buildDayContent(log, dateStr, settings) {
     if (!log) return "";
+
+    const payHtml = buildDayPayHtml(log, dateStr, settings);
 
     if (log.type === "work") {
       const shiftMeta = SHIFT_DEFAULTS[log.shift] || SHIFT_DEFAULTS.day;
@@ -71,6 +80,7 @@
             ${specialTag}
           </div>
           <span class="cal-time-text">${log.start}~${log.end}</span>
+          ${payHtml}
         </div>
       `;
     }
@@ -82,6 +92,7 @@
           <div class="cal-log-info">
             <span class="cal-tag tag-holiday">공휴일·유급</span>
             <span class="cal-sub-note keep">유급 8h</span>
+            ${payHtml}
           </div>
         `;
       }
@@ -98,6 +109,7 @@
         <div class="cal-log-info">
           <span class="cal-tag tag-leave">연차</span>
           <span class="cal-sub-note keep">정상<span class="only-desktop">근무</span> 인정</span>
+          ${payHtml}
         </div>
       `;
     }
@@ -114,7 +126,7 @@
     return "";
   }
 
-  function renderCalendar() {
+  function renderCalendar(emitEvent = true) {
     const titleEl = document.getElementById("currentMonthTitle");
     const targetInput = document.getElementById("targetMonth");
     const grid = document.getElementById("calendarGrid");
@@ -125,6 +137,7 @@
 
     grid.innerHTML = "";
     const logs = loadLogs();
+    const settings = App.settings ? App.settings.getSettings() : null;
 
     const firstDay = new Date(currentYear, currentMonth - 1, 1).getDay();
     const lastDate = new Date(currentYear, currentMonth, 0).getDate();
@@ -160,23 +173,23 @@
 
       cell.innerHTML =
         `<div class="cal-day-header"><span class="cal-day-num">${day}</span>${holidayBadge}</div>` +
-        buildDayContent(log, dateStr);
+        buildDayContent(log, dateStr, settings);
 
-      // [복구됨] 날짜 클릭 시 모달 열기 및 달력 그리드에 셀 추가
       cell.addEventListener("click", () => App.modal.open(dateStr, log));
       grid.appendChild(cell);
     }
 
-    // logic.js가 월 변경·저장·삭제·일괄작업을 감지해 급여를 자동 재계산하도록 이벤트 발행
-    window.dispatchEvent(
-      new CustomEvent("attendanceUpdated", {
-        detail: {
-          year: currentYear,
-          month: currentMonth,
-          logs: getLogsByMonth(currentYear, currentMonth),
-        },
-      }),
-    );
+    if (emitEvent !== false) {
+      window.dispatchEvent(
+        new CustomEvent("attendanceUpdated", {
+          detail: {
+            year: currentYear,
+            month: currentMonth,
+            logs: getLogsByMonth(currentYear, currentMonth),
+          },
+        }),
+      );
+    }
   }
 
   function bindNavEvents() {
@@ -206,12 +219,10 @@
     });
   }
 
-  // 평일 일괄 채우기 / 초기화 버튼 제어
   function bindBulkActionEvents() {
     const autoFillBtn = document.getElementById("btnAutoFill");
     const resetBtn = document.getElementById("btnReset");
 
-    // 1) 평일 일괄 채우기: 비어 있는 월~금만 채우고 이미 입력한 날짜(연차·잔업·야간 등)는 보호
     if (autoFillBtn) {
       autoFillBtn.addEventListener("click", () => {
         const template = getDefaultWeekdayTemplate();
@@ -233,7 +244,6 @@
       });
     }
 
-    // 2) 초기화: 현재 보고 있는 월의 기록만 확인 후 삭제 (다른 달 기록은 유지)
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
         const monthLogs = getLogsByMonth(currentYear, currentMonth);
@@ -255,16 +265,21 @@
     }
   }
 
+  // 시급·배수 등 설정이 바뀌면 달력 각 칸의 하루 일당 숫자도 즉시 갱신
+  window.addEventListener("settingsUpdated", () => {
+    renderCalendar(false);
+  });
+
   document.addEventListener("DOMContentLoaded", () => {
     App.settings.init();
-    App.modal.init({ onSaved: renderCalendar });
+    App.modal.init({ onSaved: () => renderCalendar(true) });
     bindNavEvents();
     bindBulkActionEvents();
-    renderCalendar();
+    renderCalendar(true);
   });
 
   App.calendar = {
-    render: renderCalendar,
+    render: () => renderCalendar(true),
     getCurrentMonth: () => ({ year: currentYear, month: currentMonth }),
   };
 })((window.PayrollApp = window.PayrollApp || {}));

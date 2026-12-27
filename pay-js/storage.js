@@ -2,7 +2,8 @@
  * ============================================================================
  * 출퇴근 월급계산기 - 데이터 저장소 및 공통 규칙 (storage.js)
  * ----------------------------------------------------------------------------
- * 추후 localStorage -> 서버 DB(Supabase 등)로 전환 시 이 파일만 교체하면 됩니다.
+ * - 비로그인("local"): 브라우저 localStorage에 저장
+ * - 로그인("cloud"):   메모리 캐시에 즉시 반영 후 auth.js를 통해 Supabase DB 동기화
  * ============================================================================
  */
 (function (App) {
@@ -30,6 +31,12 @@
     leave: { label: "연차", isPaidDay: true, countsForWeeklyHoliday: true },
     absent: { label: "결근", isPaidDay: false, countsForWeeklyHoliday: false },
   };
+
+  // 현재 저장 모드 및 클라우드 캐시
+  let storageMode = "local"; // "local" | "cloud"
+  let cloudLogs = {};
+  let cloudSettings = null;
+  let cloudAdapter = null;
 
   // 숫자 문자열에 천 단위 콤마 적용 ("10320" -> "10,320")
   function formatWithComma(value) {
@@ -95,7 +102,8 @@
     };
   }
 
-  function loadLogs() {
+  // 로컬(비로그인) 저장소 직접 읽기 / 비우기 (로그인 시 병합용)
+  function getLocalLogs() {
     try {
       const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
       const normalized = {};
@@ -109,7 +117,30 @@
     }
   }
 
+  function clearLocalLogs() {
+    localStorage.removeItem(STORAGE_KEY);
+  }
+  function getLocalSettings() {
+    try {
+      return JSON.parse(localStorage.getItem(SETTINGS_KEY));
+    } catch {
+      return null;
+    }
+  }
+
+  // 현재 모드에 맞는 전체 로그 읽기
+  function loadLogs() {
+    if (storageMode === "cloud") {
+      return { ...cloudLogs };
+    }
+    return getLocalLogs();
+  }
+
   function saveLogs(logs) {
+    if (storageMode === "cloud") {
+      cloudLogs = { ...logs };
+      return;
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
   }
 
@@ -117,8 +148,13 @@
     const logs = loadLogs();
     const normalized = normalizeLog(rawLog);
     if (!normalized) return logs;
+
     logs[dateStr] = normalized;
     saveLogs(logs);
+
+    if (storageMode === "cloud" && cloudAdapter?.upsertLogs) {
+      cloudAdapter.upsertLogs([{ dateStr, log: normalized }]);
+    }
     return logs;
   }
 
@@ -126,6 +162,10 @@
     const logs = loadLogs();
     delete logs[dateStr];
     saveLogs(logs);
+
+    if (storageMode === "cloud" && cloudAdapter?.deleteLogs) {
+      cloudAdapter.deleteLogs([dateStr]);
+    }
     return logs;
   }
 
@@ -144,6 +184,7 @@
 
     let addedCount = 0;
     let skippedCount = 0;
+    const addedEntries = [];
 
     for (let day = 1; day <= lastDate; day++) {
       const dow = new Date(year, month - 1, day).getDay(); // 0:일 ~ 6:토
@@ -157,37 +198,46 @@
       }
 
       const isHoliday = App.holidays && App.holidays.isPublicHoliday(dateStr);
-      logs[dateStr] = isHoliday
+      const entry = isHoliday
         ? { ...holidayTemplate }
         : { ...normalizedTemplate };
+
+      logs[dateStr] = entry;
+      addedEntries.push({ dateStr, log: entry });
       addedCount += 1;
     }
 
     if (addedCount > 0) {
       saveLogs(logs);
+      if (storageMode === "cloud" && cloudAdapter?.upsertLogs) {
+        cloudAdapter.upsertLogs(addedEntries);
+      }
     }
 
     return { addedCount, skippedCount };
   }
 
-  // [추가] 현재 보고 있는 월의 기록만 일괄 삭제 (다른 달 기록은 안전하게 유지)
+  // 현재 보고 있는 월의 기록만 일괄 삭제 (다른 달 기록은 안전하게 유지)
   function clearLogsByMonth(year, month) {
     const logs = loadLogs();
     const prefix = `${year}-${String(month).padStart(2, "0")}-`;
-    let deletedCount = 0;
+    const deletedDates = [];
 
     Object.keys(logs).forEach((dateStr) => {
       if (dateStr.startsWith(prefix)) {
         delete logs[dateStr];
-        deletedCount += 1;
+        deletedDates.push(dateStr);
       }
     });
 
-    if (deletedCount > 0) {
+    if (deletedDates.length > 0) {
       saveLogs(logs);
+      if (storageMode === "cloud" && cloudAdapter?.deleteLogs) {
+        cloudAdapter.deleteLogs(deletedDates);
+      }
     }
 
-    return deletedCount;
+    return deletedDates.length;
   }
 
   function getLogsByMonth(year, month) {
@@ -206,6 +256,9 @@
   }
 
   function loadRawSettings() {
+    if (storageMode === "cloud") {
+      return cloudSettings ? { ...cloudSettings } : null;
+    }
     try {
       return JSON.parse(localStorage.getItem(SETTINGS_KEY));
     } catch (e) {
@@ -215,7 +268,31 @@
   }
 
   function saveRawSettings(data) {
+    if (storageMode === "cloud") {
+      cloudSettings = { ...data };
+      if (cloudAdapter?.saveSettings) {
+        cloudAdapter.saveSettings(cloudSettings);
+      }
+      return;
+    }
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(data));
+  }
+
+  // auth.js 연동용 클라우드 모드 전환 메서드
+  function setCloudAdapter(adapter) {
+    cloudAdapter = adapter;
+  }
+
+  function enableCloudMode(logsMap, settingsObj) {
+    storageMode = "cloud";
+    cloudLogs = { ...(logsMap || {}) };
+    cloudSettings = settingsObj ? { ...settingsObj } : null;
+  }
+
+  function disableCloudMode() {
+    storageMode = "local";
+    cloudLogs = {};
+    cloudSettings = null;
   }
 
   App.storage = {
@@ -226,6 +303,9 @@
     getCleanNumber,
     readNumber,
     normalizeLog,
+    getLocalLogs,
+    clearLocalLogs,
+    getLocalSettings,
     loadLogs,
     saveLogs,
     upsertLog,
@@ -236,5 +316,9 @@
     isWeeklyHolidayEligible,
     loadRawSettings,
     saveRawSettings,
+    setCloudAdapter,
+    enableCloudMode,
+    disableCloudMode,
+    getMode: () => storageMode,
   };
 })((window.PayrollApp = window.PayrollApp || {}));

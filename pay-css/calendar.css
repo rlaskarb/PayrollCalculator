@@ -620,6 +620,19 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   display: none;
 }
 
+/* 달력 날짜 칸 하단 하루 일당 표시 */
+.cal-pay-text {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #34d399;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ==========================================================================
  * 태블릿 / 모바일 반응형 최적화
  * ========================================================================== */
@@ -894,6 +907,10 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     width: 8px;
     height: 8px;
     border-radius: 50%;
+  }
+  .cal-pay-text {
+    font-size: 0.56rem;
+    letter-spacing: -0.05em;
   }
 }
 

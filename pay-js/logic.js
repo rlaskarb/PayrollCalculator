@@ -238,6 +238,21 @@
       totalMin: netMin,
     };
   }
+  // 하루 1건의 예상 일당(원) 계산 (달력 날짜 칸 표시용)
+  function calcDayPay(log, settings) {
+    if (!log || !settings) return 0;
+    const work = calcDayWork(log, settings);
+    const wage = settings.hourlyWage || 0;
+    if (wage <= 0) return 0;
+
+    return (
+      Math.round((work.baseMin / 60) * wage) +
+      Math.round((work.otMin / 60) * wage * settings.otRate) +
+      Math.round((work.holMin / 60) * wage * settings.holRate) +
+      Math.round((work.holOtMin / 60) * wage * settings.holOtRate) +
+      Math.round((work.nightMin / 60) * wage * settings.nightAddRate)
+    );
+  }
 
   /* ==========================================================================
    * 4. 주차별 주휴수당 판정 엔진 (월~금 기준 · 월 경계 이월 · 휴무 인정)
@@ -446,9 +461,36 @@
       (totals.nightMin / 60) * wage * settings.nightAddRate,
     );
 
+    // 4) 만근수당 계산 (일급 1일 = 8시간, 이번 달 결근 0일 + 실제 출근 1일 이상)
+    // ※ 추후 "월 기본근로 160시간 이상" 조건을 추가하려면 hasActualWorkInMonth 옆에 `&& totals.baseMin >= 9600`을 붙이면 됩니다.
+    const hasAbsentInMonth = logs.some(
+      (l) => l.type === "absent" || l.countsForWeeklyHoliday === false,
+    );
+    const hasActualWorkInMonth = logs.some((l) => l.type === "work");
+
+    let payFullAttend = 0;
+    let fullAttendLabel = "(미적용)";
+
+    if (settings.fullAttendType === "day8") {
+      if (hasAbsentInMonth) {
+        fullAttendLabel = "(결근으로 제외)";
+      } else if (hasActualWorkInMonth) {
+        payFullAttend = Math.round(8 * wage);
+        fullAttendLabel = "(만근 달성 · 8h)";
+      } else {
+        fullAttendLabel = "(출근 대기)";
+      }
+    }
+
     // 명세서 항목 합계와 세전 급여가 1원도 어긋나지 않도록 합산
     const grossPay =
-      payBase + payJuhyu + payOt + payHol + payHolOt + payNightAdd;
+      payBase +
+      payJuhyu +
+      payOt +
+      payHol +
+      payHolOt +
+      payNightAdd +
+      payFullAttend;
 
     // 총 인정 근로시간 = 이번 달 실근로(연차·공휴일 포함) + 이번 달 지급 주휴시간
     const totalRecognizedMin = totals.workedTotalMin + weekly.totalJuhyuMin;
@@ -463,6 +505,8 @@
       payHol,
       payHolOt,
       payNightAdd,
+      payFullAttend,
+      fullAttendLabel,
       grossPay,
     };
   }
@@ -594,13 +638,14 @@
     };
   }
 
-  // 모드 B: 3.3% 원천징수 계산
-  function calcFreelanceDeduction(grossPay) {
+  // 모드 B: 3.3% 원천징수 계산 (비과세 수당 입력 시 과세 대상에서 제외)
+  function calcFreelanceDeduction(grossPay, settings = {}) {
     if (grossPay <= 0) {
       return { bizIncome: 0, bizLocal: 0, total: 0 };
     }
-    const bizIncome = floor10(grossPay * RATES_2026.freelanceIncome);
-    const bizLocal = floor10(grossPay * RATES_2026.freelanceLocal);
+    const taxable = Math.max(0, grossPay - (settings.nonTaxable || 0));
+    const bizIncome = floor10(taxable * RATES_2026.freelanceIncome);
+    const bizLocal = floor10(taxable * RATES_2026.freelanceLocal);
     return { bizIncome, bizLocal, total: bizIncome + bizLocal };
   }
 
@@ -615,6 +660,8 @@
     setText("kpiGrossPay", formatWon(earnings.grossPay));
     setText("kpiTotalTax", formatWon(deduction.total, true));
     setText("kpiTotalHours", formatHours(earnings.totalRecognizedMin));
+    setText("lblFullAttend", earnings.fullAttendLabel);
+    setText("payFullAttend", formatWon(earnings.payFullAttend));
 
     // 7-2) 지급 내역 (세전)
     setText(
@@ -745,7 +792,7 @@
     const deduction =
       state.taxMode === "insurance"
         ? calcInsuranceDeduction(earnings.grossPay, settings)
-        : calcFreelanceDeduction(earnings.grossPay);
+        : calcFreelanceDeduction(earnings.grossPay, settings);
 
     renderResults(earnings, deduction, settings);
   }
@@ -799,6 +846,7 @@
   App.logic = {
     recalcAll,
     calcDayWork,
+    calcDayPay,
     calcMonthlyEarnings,
     calcInsuranceDeduction,
     calcFreelanceDeduction,

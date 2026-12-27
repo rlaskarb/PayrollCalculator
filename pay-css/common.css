@@ -257,8 +257,8 @@ details.settings-card summary::-webkit-details-marker {
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text);
-  padding: 8px 10px;
-  font-size: 0.9rem;
+  padding: 10px 12px;
+  font-size: 1rem;
 }
 
 /* 주차별 주휴수당 뱃지 */
