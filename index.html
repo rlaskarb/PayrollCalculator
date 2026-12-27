@@ -3,6 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="시급·연장·특근·야간·주휴·만근수당과 4대보험·3.3% 실수령액을 달력에 기록하고 계산하는 출퇴근 월급계산기"
+    />
+    <meta name="theme-color" content="#0f1117" />
+    <link rel="canonical" href="https://timepaycheck.com/" />
+
+    <!-- 공유 미리보기 (카카오톡 · 디스코드 등) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://timepaycheck.com/" />
+    <meta property="og:title" content="TimePayCheck - 출퇴근 월급계산기" />
+    <meta
+      property="og:description"
+      content="출퇴근 달력 기록부터 주휴·만근수당, 4대보험·3.3% 실수령액 계산까지 한 번에 확인하세요."
+    />
+    <meta
+      property="og:image"
+      content="https://timepaycheck.com/pay-img/icon-512.png"
+    />
+
+    <!-- PWA · 모바일 홈 화면 설치 -->
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" href="./pay-img/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="TimePayCheck" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
     <title>출퇴근 연동 월급 계산기</title>
     <link rel="stylesheet" href="./pay-css/common.css" />
     <link rel="stylesheet" href="./pay-css/calendar.css" />
@@ -749,5 +779,14 @@
     <script src="./pay-js/calendar.js"></script>
     <script src="./pay-js/logic.js"></script>
     <script src="./pay-js/auth.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch((err) => {
+            console.warn("SW 등록 실패:", err);
+          });
+        });
+      }
+    </script>
   </body>
 </html>
