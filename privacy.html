@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>개인정보처리방침 - TimePayCheck 출퇴근 월급 계산기</title>
+    <meta
+      name="description"
+      content="TimePayCheck 출퇴근 월급 계산기의 개인정보 수집 항목, 이용 목적, 로컬·클라우드 저장 방식, 쿠키 및 Google AdSense 광고 정책을 안내합니다."
+    />
+    <meta name="theme-color" content="#0f1117" />
+    <link rel="canonical" href="https://timepaycheck.com/privacy.html" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" href="./pay-img/icon-192.png" />
+    <link rel="stylesheet" href="./pay-css/subpage.css" />
+  </head>
+  <body>
+    <div class="sub-container">
+      <!-- 상단 헤더 -->
+      <header class="sub-header">
+        <a href="./" class="brand-link" aria-label="TimePayCheck 홈으로 이동">
+          <svg
+            viewBox="0 0 40 40"
+            width="36"
+            height="36"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient
+                id="tpcPrivGrad"
+                x1="4"
+                y1="4"
+                x2="36"
+                y2="36"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#34d399" />
+              </linearGradient>
+            </defs>
+            <rect
+              x="2"
+              y="2"
+              width="36"
+              height="36"
+              rx="10"
+              fill="url(#tpcPrivGrad)"
+              fill-opacity="0.16"
+              stroke="url(#tpcPrivGrad)"
+              stroke-width="2"
+            />
+            <circle
+              cx="20"
+              cy="20"
+              r="10"
+              stroke="#38bdf8"
+              stroke-width="2.2"
+            />
+            <path
+              d="M20 14.5V20L24 22.5"
+              stroke="#e2e8f0"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <circle cx="29" cy="29" r="5" fill="#0f1117" />
+            <path
+              d="M26.8 29L28.3 30.5L31.4 27.4"
+              stroke="#34d399"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span class="brand-name-wrap">
+            <span class="brand-name-row">
+              <span class="brand-name">출퇴근 월급 계산기</span>
+              <span class="brand-pill">TimePayCheck</span>
+            </span>
+            <span class="brand-sub">일별 출퇴근 연동 실수령액 명세서</span>
+          </span>
+        </a>
+
+        <nav class="sub-nav" aria-label="서브페이지 메뉴">
+          <a href="./" class="nav-cta">계산기 바로가기</a>
+          <a href="./about.html">서비스 소개</a>
+          <a href="./privacy.html" class="active" aria-current="page"
+            >개인정보처리방침</a
+          >
+        </nav>
+      </header>
+
+      <!-- 히어로 -->
+      <section class="sub-hero">
+        <span class="hero-badge">Privacy Policy</span>
+        <h1>개인정보처리방침</h1>
+        <p>
+          <strong>TimePayCheck(timepaycheck.com)</strong>는 이용자의 개인정보를
+          소중히 여기며, 「개인정보 보호법」 등 관련 법령을 준수하여 이용자의
+          데이터가 어떤 방식으로 수집·보관·보호되는지 투명하게 공개합니다.
+        </p>
+        <div class="hero-meta">
+          <span>시행일자: 2026년 12월 28일</span>
+          <span>최종 수정일: 2026년 12월 28일</span>
+        </div>
+      </section>
+
+      <!-- 1. 수집 항목 및 이용 목적 -->
+      <section class="doc-section">
+        <h2>
+          <span class="sec-num">01</span> 수집하는 개인정보 항목 및 이용 목적
+        </h2>
+        <p>
+          본 서비스는 비로그인 상태에서도 핵심 계산 기능을 이용할 수 있으며,
+          클라우드 동기화(회원가입)를 선택하신 경우에 한해 최소한의 정보를
+          수집합니다.
+        </p>
+
+        <div class="table-wrap">
+          <table class="info-table">
+            <thead>
+              <tr>
+                <th>구분</th>
+                <th>수집·저장 항목</th>
+                <th>이용 목적</th>
+                <th>저장 위치</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>비로그인 이용자</strong></td>
+                <td>출퇴근 기록, 월별 급여·근무 기준 설정</td>
+                <td>기기 내 계산 결과 유지 및 새로고침 시 복원</td>
+                <td>이용자 브라우저(LocalStorage)</td>
+              </tr>
+              <tr>
+                <td><strong>회원가입 이용자</strong></td>
+                <td>아이디, 닉네임, 이메일 주소, 암호화된 비밀번호</td>
+                <td>회원 식별, 로그인 인증, 비밀번호 복구 지원</td>
+                <td>Supabase 클라우드 DB</td>
+              </tr>
+              <tr>
+                <td><strong>클라우드 동기화</strong></td>
+                <td>사용자가 직접 입력한 출퇴근 기록 및 월별 급여 설정</td>
+                <td>PC·모바일 기기 간 기록 동기화 및 백업</td>
+                <td>Supabase 클라우드 DB</td>
+              </tr>
+              <tr>
+                <td><strong>서비스 접속·광고</strong></td>
+                <td>쿠키, 접속 로그, 기기·브라우저 정보(비식별)</td>
+                <td>서비스 안정성 점검, 방문 통계 분석, 광고 게재</td>
+                <td>호스팅 및 제3자 광고·분석 도구</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout-box">
+          비로그인 상태에서 브라우저 LocalStorage에 저장된 출퇴근 기록과 시급
+          설정은 외부 서버로 전송되지 않으며, 브라우저 캐시 또는 사이트 데이터
+          삭제 시 이용자가 직접 제거할 수 있습니다.
+        </div>
+      </section>
+
+      <!-- 2. 보유 및 이용 기간 -->
+      <section class="doc-section">
+        <h2><span class="sec-num">02</span> 개인정보의 보유 및 이용 기간</h2>
+        <ul class="doc-list">
+          <li>
+            <strong>회원 정보 및 클라우드 기록:</strong> 회원 탈퇴 시 또는
+            이용자의 삭제 요청 시 지체 없이 파기합니다.
+          </li>
+          <li>
+            <strong>비로그인 로컬 기록:</strong> 이용자가 브라우저에서 사이트
+            데이터를 삭제하거나 계산기 [초기화] 기능을 실행할 때까지 기기 내에
+            보관됩니다.
+          </li>
+          <li>
+            <strong>관계 법령에 따른 보관:</strong> 법령상 보존 의무가 있는 경우
+            해당 기간 동안 안전하게 보관한 뒤 파기합니다.
+          </li>
+        </ul>
+      </section>
+
+      <!-- 3. 제3자 제공 및 처리 위탁 -->
+      <section class="doc-section">
+        <h2>
+          <span class="sec-num">03</span> 개인정보의 제3자 제공 및 외부 인프라
+        </h2>
+        <p>
+          TimePayCheck는 이용자의 동의 없이 개인정보를 외부에 판매하거나
+          제3자에게 임의로 제공하지 않습니다. 다만 안정적인 웹 서비스 운영과
+          클라우드 동기화를 위해 아래와 같은 외부 클라우드 인프라를 활용합니다.
+        </p>
+        <ul class="doc-list">
+          <li>
+            <strong>Cloudflare, Inc.:</strong> 웹사이트 정적 호스팅,
+            보안(SSL/TLS) 및 트래픽 전송
+          </li>
+          <li>
+            <strong>Supabase, Inc.:</strong> 회원 인증, 비밀번호 암호화 처리 및
+            출퇴근·설정 데이터 클라우드 저장 (행 수준 보안 RLS 적용)
+          </li>
+        </ul>
+      </section>
+
+      <!-- 4. 쿠키 및 Google AdSense 광고 안내 -->
+      <section class="doc-section">
+        <h2>
+          <span class="sec-num">04</span> 쿠키(Cookie) 및 맞춤형 광고(Google
+          AdSense) 안내
+        </h2>
+        <p>
+          본 서비스는 무료 운영을 유지하기 위해
+          <strong>Google AdSense</strong> 등 제3자 광고 서비스를 게재할 수
+          있습니다.
+        </p>
+        <ul class="doc-list">
+          <li>
+            Google을 포함한 제3자 광고 공급업체는 쿠키를 사용하여 이용자의 이전
+            본 웹사이트 또는 다른 웹사이트 방문 기록을 바탕으로 관련성 높은
+            광고를 게재할 수 있습니다.
+          </li>
+          <li>
+            Google의 광고 쿠키를 사용하면 Google 및 파트너가 이용자의 인터넷
+            방문 기록에 기반한 맞춤형 광고를 제공할 수 있습니다.
+          </li>
+          <li>
+            이용자는 언제든지
+            <a
+              href="https://adssettings.google.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Google 광고 설정(adssettings.google.com)</a
+            >에서 맞춤형 광고를 사용 중지할 수 있으며,
+            <a
+              href="https://www.aboutads.info"
+              target="_blank"
+              rel="noopener noreferrer"
+              >aboutads.info</a
+            >를 통해 제3자 공급업체의 맞춤형 광고 쿠키 사용을 거부할 수
+            있습니다.
+          </li>
+          <li>
+            웹 브라우저 설정에서 쿠키 저장을 거부할 수 있으나, 이 경우 일부
+            로그인 상태 유지나 화면 설정 저장 기능이 제한될 수 있습니다.
+          </li>
+        </ul>
+      </section>
+
+      <!-- 5. 안전성 확보 조치 -->
+      <section class="doc-section">
+        <h2><span class="sec-num">05</span> 개인정보의 안전성 확보 조치</h2>
+        <ul class="doc-list">
+          <li>
+            모든 통신 구간에 <strong>HTTPS(SSL/TLS) 암호화</strong>를 적용하여
+            전송 중 데이터를 보호합니다.
+          </li>
+          <li>
+            회원 비밀번호는 운영자도 원문을 확인할 수 없도록 단방향 암호화되어
+            저장됩니다.
+          </li>
+          <li>
+            클라우드 데이터베이스에는
+            <strong>행 수준 보안(RLS, Row Level Security)</strong> 정책을
+            적용하여 본인 계정 외 타인이 기록을 조회하거나 수정할 수 없도록
+            차단합니다.
+          </li>
+        </ul>
+      </section>
+
+      <!-- 6. 이용자의 권리 및 문의처 -->
+      <section class="doc-section">
+        <h2>
+          <span class="sec-num">06</span> 이용자의 권리 및 개인정보 보호 문의
+        </h2>
+        <p>
+          이용자는 언제든지 본인의 계정 정보 열람, 수정, 출퇴근 기록 삭제 및
+          회원 탈퇴(데이터 영구 파기)를 요청할 수 있습니다. 관련 요청이나
+          개인정보 보호 문의는 아래 이메일로 접수해 주시면 확인 후 신속하게
+          처리하겠습니다.
+        </p>
+        <ul class="doc-list">
+          <li><strong>서비스명:</strong> TimePayCheck (timepaycheck.com)</li>
+          <li>
+            <strong>개인정보 보호 문의:</strong>
+            <a href="mailto:contact@timepaycheck.com"
+              >contact@timepaycheck.com</a
+            >
+          </li>
+        </ul>
+      </section>
+
+      <!-- 7. 방침 변경 안내 -->
+      <section class="doc-section">
+        <h2><span class="sec-num">07</span> 개인정보처리방침의 변경</h2>
+        <p>
+          법령·정책 또는 서비스 기능 변경에 따라 본 방침의 내용이 추가·수정되는
+          경우, 변경 사항과 시행일자를 본 페이지에 공지합니다.
+        </p>
+      </section>
+
+      <!-- 푸터 -->
+      <footer class="site-footer">
+        <nav class="footer-links" aria-label="서비스 정보">
+          <a href="./">계산기 홈</a>
+          <span class="footer-sep" aria-hidden="true">|</span>
+          <a href="./about.html">서비스 소개</a>
+          <span class="footer-sep" aria-hidden="true">|</span>
+          <a href="./privacy.html">개인정보처리방침</a>
+        </nav>
+        <p class="footer-disclaimer">
+          본 서비스의 급여·주휴수당·4대보험 및 세금 계산 결과는 입력된 기준에
+          따른 참고용 예상치이며, 실제 사업장의 급여 규정 및 세무 처리와 차이가
+          발생할 수 있습니다.
+        </p>
+        <p class="footer-copy">
+          © 2026 TimePayCheck (timepaycheck.com). All rights reserved.
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>

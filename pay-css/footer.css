@@ -1,0 +1,154 @@
+/* ==========================================================================
+ * 8. 헤더 브랜드 로고 · 하단 이용 가이드 · 푸터
+ * ========================================================================== */
+.brand-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.brand-logo:hover {
+  transform: scale(1.04);
+}
+
+.brand-text {
+  min-width: 0;
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.brand-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+/* 하단 2×2 이용 가이드 */
+.guide-section {
+  margin-top: 28px;
+}
+
+.guide-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--text, #f1f5f9);
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.guide-card {
+  background-color: var(--surface, #181c26);
+  border: 1px solid var(--border, #2a3142);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.guide-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #7dd3fc;
+}
+
+.guide-card p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.65;
+  color: #cbd5e1;
+  word-break: keep-all;
+}
+
+.guide-card strong {
+  color: #f8fafc;
+}
+
+/* 하단 푸터 */
+.site-footer {
+  margin-top: 32px;
+  padding: 24px 12px 12px;
+  border-top: 1px solid var(--border, #2a3142);
+  text-align: center;
+}
+
+.footer-links {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.footer-links a {
+  color: #e2e8f0;
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  color: #38bdf8;
+  text-decoration: underline;
+}
+
+.footer-sep {
+  color: var(--border, #334155);
+}
+
+.footer-disclaimer {
+  margin: 0 auto 8px;
+  max-width: 680px;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--text-muted, #94a3b8);
+  word-break: keep-all;
+}
+
+.footer-copy {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+@media (max-width: 768px) {
+  .guide-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-card {
+    padding: 16px;
+  }
+
+  .brand-header {
+    align-items: flex-start;
+  }
+}
