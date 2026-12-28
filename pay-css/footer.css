@@ -139,6 +139,32 @@
   color: #64748b;
 }
 
+.footer-dev {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 7px 0 0;
+  font-size: 0.73rem;
+  color: #64748b;
+}
+
+.footer-dev-name {
+  color: #94a3b8;
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+
+.footer-dev-name:hover {
+  color: #7dd3fc;
+}
+
+.footer-dev-handle {
+  color: #475569;
+  font-size: 0.7rem;
+}
+
 @media (max-width: 768px) {
   .guide-grid {
     grid-template-columns: 1fr;
