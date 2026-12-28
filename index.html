@@ -85,7 +85,10 @@
       <!-- 2. 근무 및 급여 기준 설정 (12칸 · 기본 펼침) -->
       <details class="card settings-card" open>
         <summary>
-          <span>근무 · 급여 기준 설정</span>
+          <span class="settings-summary-title">
+            근무 · 급여 기준 설정
+            <span id="settingsMonthBadge" class="badge">기본 기준 적용</span>
+          </span>
           <span class="badge">접기 / 펼치기</span>
         </summary>
         <div class="settings-grid">
@@ -95,7 +98,7 @@
               type="text"
               id="hourlyWage"
               inputmode="numeric"
-              value="10,700"
+              value="10,320"
             />
           </div>
           <div class="field">
@@ -538,6 +541,187 @@
               기록 삭제
             </button>
             <button type="submit" class="btn btn-primary">저장</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 일괄 채우기 설정 모달 -->
+    <div
+      id="bulkFillModal"
+      class="modal-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bulkModalTitle"
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="bulkModalTitle">일괄 채우기 설정</h3>
+          <button
+            type="button"
+            id="closeBulkModalBtn"
+            class="modal-close-btn"
+            aria-label="닫기"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form id="bulkFillForm" class="modal-form">
+          <div class="field">
+            <label for="bulkStartDay">적용 기간</label>
+            <div class="bulk-range-row">
+              <div class="bulk-day-input-wrap">
+                <input
+                  type="number"
+                  id="bulkStartDay"
+                  min="1"
+                  max="31"
+                  value="1"
+                  required
+                />
+                <span>일</span>
+              </div>
+              <span class="bulk-range-tilde">~</span>
+              <div class="bulk-day-input-wrap">
+                <input
+                  type="number"
+                  id="bulkEndDay"
+                  min="1"
+                  max="31"
+                  value="31"
+                  required
+                />
+                <span>일</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label id="bulkDowLabel">적용 요일</label>
+            <div
+              class="bulk-dow-group"
+              role="group"
+              aria-labelledby="bulkDowLabel"
+            >
+              <button
+                type="button"
+                class="bulk-dow-btn sun"
+                data-dow="0"
+                aria-pressed="false"
+              >
+                일
+              </button>
+              <button
+                type="button"
+                class="bulk-dow-btn active"
+                data-dow="1"
+                aria-pressed="true"
+              >
+                월
+              </button>
+              <button
+                type="button"
+                class="bulk-dow-btn active"
+                data-dow="2"
+                aria-pressed="true"
+              >
+                화
+              </button>
+              <button
+                type="button"
+                class="bulk-dow-btn active"
+                data-dow="3"
+                aria-pressed="true"
+              >
+                수
+              </button>
+              <button
+                type="button"
+                class="bulk-dow-btn active"
+                data-dow="4"
+                aria-pressed="true"
+              >
+                목
+              </button>
+              <button
+                type="button"
+                class="bulk-dow-btn active"
+                data-dow="5"
+                aria-pressed="true"
+              >
+                금
+              </button>
+              <button
+                type="button"
+                class="bulk-dow-btn sat"
+                data-dow="6"
+                aria-pressed="false"
+              >
+                토
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label id="bulkShiftLabel">근무 교대</label>
+            <input type="hidden" id="bulkShiftInput" value="day" />
+            <div
+              class="shift-toggle"
+              role="group"
+              aria-labelledby="bulkShiftLabel"
+            >
+              <button
+                type="button"
+                class="bulk-shift-btn active"
+                data-shift="day"
+                aria-pressed="true"
+              >
+                주간
+              </button>
+              <button
+                type="button"
+                class="bulk-shift-btn"
+                data-shift="night"
+                aria-pressed="false"
+              >
+                야간
+              </button>
+            </div>
+          </div>
+
+          <div class="modal-time-row">
+            <div class="field">
+              <label for="bulkStartTime">출근 시간</label>
+              <input type="time" id="bulkStartTime" value="08:30" required />
+            </div>
+            <div class="field">
+              <label for="bulkEndTime">퇴근 시간</label>
+              <input type="time" id="bulkEndTime" value="17:30" required />
+            </div>
+          </div>
+
+          <div class="bulk-option-list">
+            <label class="bulk-check-item">
+              <input type="checkbox" id="bulkHolidayOffInput" checked />
+              <span>
+                <strong>법정 공휴일은 휴무(유급)로 자동 처리</strong>
+                <small
+                  >공휴일에 출근한 날까지 채우려면 체크를 해제하세요.</small
+                >
+              </span>
+            </label>
+            <label class="bulk-check-item">
+              <input type="checkbox" id="bulkOverwriteInput" />
+              <span>
+                <strong>이미 입력된 날짜도 덮어쓰기</strong>
+                <small>해제 시 비어 있는 날짜만 채워집니다.</small>
+              </span>
+            </label>
+          </div>
+
+          <div class="modal-actions">
+            <button type="submit" class="btn btn-primary">일괄 적용</button>
           </div>
         </form>
       </div>

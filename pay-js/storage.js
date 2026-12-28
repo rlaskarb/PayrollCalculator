@@ -10,7 +10,7 @@
   const STORAGE_KEY = "halla_salary_logs_v1";
   const SETTINGS_KEY = "halla_salary_settings_v1";
 
-  // 새로고침 시 항상 초기화될 기본 최저시급 (연도별 확정 시급 반영 시 여기만 수정)
+  // 기본 최저시급 (연도별 확정 시급 반영 시 여기만 수정)
   const DEFAULT_MIN_WAGE = "10,320";
 
   // 정상근무(주간/야간) 기본 출퇴근 시간
@@ -169,9 +169,15 @@
     return logs;
   }
 
-  // 해당 월의 비어 있는 평일(월~금)에 기본 근무 일괄 입력
-  // - 평일에 낀 법정 공휴일은 자동으로 휴무(유급휴일) 처리
-  function fillWeekdaysByMonth(year, month, templateLog, overwrite = false) {
+  // 지정한 기간·요일에 근무 기록 일괄 입력 (기본값: 해당 월 1일~말일 평일 월~금)
+  // - autoHolidayOff가 true이면 평일에 낀 법정 공휴일은 자동으로 휴무(유급휴일) 처리
+  function fillWeekdaysByMonth(
+    year,
+    month,
+    templateLog,
+    overwrite = false,
+    options = {},
+  ) {
     const logs = loadLogs();
     const monthStr = String(month).padStart(2, "0");
     const lastDate = new Date(year, month, 0).getDate();
@@ -182,13 +188,27 @@
       return { addedCount: 0, skippedCount: 0 };
     }
 
+    const startDay = Math.max(
+      1,
+      Math.min(lastDate, Number(options.startDay) || 1),
+    );
+    const endDay = Math.max(
+      startDay,
+      Math.min(lastDate, Number(options.endDay) || lastDate),
+    );
+    const daysOfWeek =
+      Array.isArray(options.daysOfWeek) && options.daysOfWeek.length > 0
+        ? options.daysOfWeek
+        : [1, 2, 3, 4, 5];
+    const autoHolidayOff = options.autoHolidayOff !== false;
+
     let addedCount = 0;
     let skippedCount = 0;
     const addedEntries = [];
 
-    for (let day = 1; day <= lastDate; day++) {
+    for (let day = startDay; day <= endDay; day++) {
       const dow = new Date(year, month - 1, day).getDay(); // 0:일 ~ 6:토
-      if (dow === 0 || dow === 6) continue; // 주말 제외
+      if (!daysOfWeek.includes(dow)) continue;
 
       const dateStr = `${year}-${monthStr}-${String(day).padStart(2, "0")}`;
 
@@ -197,7 +217,8 @@
         continue;
       }
 
-      const isHoliday = App.holidays && App.holidays.isPublicHoliday(dateStr);
+      const isHoliday =
+        autoHolidayOff && App.holidays && App.holidays.isPublicHoliday(dateStr);
       const entry = isHoliday
         ? { ...holidayTemplate }
         : { ...normalizedTemplate };

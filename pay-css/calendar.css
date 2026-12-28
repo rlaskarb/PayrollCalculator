@@ -633,6 +633,171 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   text-overflow: ellipsis;
 }
 
+.settings-summary-title {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ==========================================================================
+ * 일괄 채우기 설정 모달 스타일
+ * ========================================================================== */
+.bulk-range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bulk-day-input-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bulk-day-input-wrap input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  color: #ffffff;
+  background-color: var(--bg, #0f1117);
+  border: 1.5px solid var(--border, #333c52);
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.bulk-day-input-wrap input[type="number"]:focus {
+  outline: none;
+  border-color: var(--primary, #38bdf8);
+}
+
+.bulk-day-input-wrap span,
+.bulk-range-tilde {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted, #94a3b8);
+  flex-shrink: 0;
+}
+
+.bulk-dow-group {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.bulk-dow-btn {
+  min-height: 40px;
+  padding: 6px 0;
+  border-radius: 8px;
+  border: 1.5px solid var(--border, #333c52);
+  background-color: var(--bg, #0f1117);
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.bulk-dow-btn.sun {
+  color: #f87171;
+}
+
+.bulk-dow-btn.sat {
+  color: #60a5fa;
+}
+
+.bulk-dow-btn.active {
+  background-color: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+
+.bulk-shift-btn {
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border, #333c52);
+  background-color: var(--bg, #0f1117);
+  color: var(--text-muted, #94a3b8);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.bulk-shift-btn:hover {
+  border-color: var(--primary, #38bdf8);
+  color: var(--text, #f1f5f9);
+}
+
+.bulk-shift-btn[data-shift="day"].active {
+  background-color: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+.bulk-shift-btn[data-shift="night"].active {
+  background-color: rgba(168, 85, 247, 0.24);
+  border-color: #a855f7;
+  color: #d8b4fe;
+}
+
+.bulk-option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bulk-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #333c52);
+  background-color: var(--bg, #0f1117);
+  cursor: pointer;
+}
+
+.bulk-check-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: #38bdf8;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.bulk-check-item span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bulk-check-item strong {
+  font-size: 0.88rem;
+  color: var(--text, #f1f5f9);
+}
+
+.bulk-check-item small {
+  font-size: 0.74rem;
+  color: var(--text-muted, #94a3b8);
+  line-height: 1.35;
+}
+
 /* ==========================================================================
  * 태블릿 / 모바일 반응형 최적화
  * ========================================================================== */
@@ -911,6 +1076,26 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   .cal-pay-text {
     font-size: 0.56rem;
     letter-spacing: -0.05em;
+  }
+
+  .bulk-day-input-wrap input[type="number"] {
+    min-height: 42px;
+    font-size: 16px;
+  }
+
+  .bulk-dow-group {
+    gap: 4px;
+  }
+
+  .bulk-dow-btn {
+    min-height: 36px;
+    font-size: 0.8rem;
+  }
+
+  .bulk-shift-btn {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 0.94rem;
   }
 }
 

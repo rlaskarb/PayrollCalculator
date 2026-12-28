@@ -26,29 +26,38 @@
     isWeeklyHolidayEligible,
   };
 
-  // 상단 설정(정규 출근 기준 + 8시간 + 점심 휴게)을 반영한 평일 기본 근무 템플릿 생성
-  function getDefaultWeekdayTemplate() {
+  function syncMonthSettings() {
+    if (App.settings && App.settings.setActiveMonth) {
+      App.settings.setActiveMonth(currentYear, currentMonth);
+    }
+  }
+
+  // 상단 설정(정규 출근 기준 + 8시간 + 점심 휴게)을 반영한 주간/야간 기본 출퇴근 시간 계산
+  function getDefaultShiftTimes(shift = "day") {
+    const isNight = shift === "night";
+    const fallback = isNight ? SHIFT_DEFAULTS.night : SHIFT_DEFAULTS.day;
     const s = App.settings ? App.settings.getSettings() : null;
-    const startStr = s?.stdStart || SHIFT_DEFAULTS.day.start;
+    const baseStartStr = s?.stdStart || SHIFT_DEFAULTS.day.start;
     const lunchMin = Math.round((s?.lunchBreak ?? 1) * 60);
 
-    let endStr = SHIFT_DEFAULTS.day.end;
-    if (startStr.includes(":")) {
-      const [h, m] = startStr.split(":").map(Number);
-      if (Number.isFinite(h) && Number.isFinite(m)) {
-        const totalMin = (h * 60 + m + 480 + lunchMin) % 1440;
-        const endH = String(Math.floor(totalMin / 60)).padStart(2, "0");
-        const endM = String(totalMin % 60).padStart(2, "0");
-        endStr = `${endH}:${endM}`;
-      }
+    if (!baseStartStr.includes(":")) {
+      return { start: fallback.start, end: fallback.end };
     }
 
+    const [h, m] = baseStartStr.split(":").map(Number);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) {
+      return { start: fallback.start, end: fallback.end };
+    }
+
+    const startMin = (h * 60 + m + (isNight ? 720 : 0)) % 1440;
+    const endMin = (startMin + 480 + lunchMin) % 1440;
+
+    const toHHMM = (total) =>
+      `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+
     return {
-      type: "work",
-      shift: "day",
-      isSpecial: false,
-      start: startStr,
-      end: endStr,
+      start: toHHMM(startMin),
+      end: toHHMM(endMin),
     };
   }
 
@@ -127,6 +136,10 @@
   }
 
   function renderCalendar(emitEvent = true) {
+    if (emitEvent !== false) {
+      syncMonthSettings();
+    }
+
     const titleEl = document.getElementById("currentMonthTitle");
     const targetInput = document.getElementById("targetMonth");
     const grid = document.getElementById("calendarGrid");
@@ -199,6 +212,7 @@
         currentMonth = 12;
         currentYear -= 1;
       }
+      syncMonthSettings();
       renderCalendar();
     });
 
@@ -208,6 +222,7 @@
         currentMonth = 1;
         currentYear += 1;
       }
+      syncMonthSettings();
       renderCalendar();
     });
 
@@ -215,6 +230,7 @@
       const now = new Date();
       currentYear = now.getFullYear();
       currentMonth = now.getMonth() + 1;
+      syncMonthSettings();
       renderCalendar();
     });
   }
@@ -223,9 +239,179 @@
     const autoFillBtn = document.getElementById("btnAutoFill");
     const resetBtn = document.getElementById("btnReset");
 
+    const bulkModal = document.getElementById("bulkFillModal");
+    const bulkTitle = document.getElementById("bulkModalTitle");
+    const closeBulkBtn = document.getElementById("closeBulkModalBtn");
+    const bulkForm = document.getElementById("bulkFillForm");
+    const bulkStartDay = document.getElementById("bulkStartDay");
+    const bulkEndDay = document.getElementById("bulkEndDay");
+    const bulkDowBtns = document.querySelectorAll(".bulk-dow-btn");
+    const bulkShiftInput = document.getElementById("bulkShiftInput");
+    const bulkShiftBtns = document.querySelectorAll(".bulk-shift-btn");
+    const bulkStartTime = document.getElementById("bulkStartTime");
+    const bulkEndTime = document.getElementById("bulkEndTime");
+    const bulkHolidayOffInput = document.getElementById("bulkHolidayOffInput");
+    const bulkOverwriteInput = document.getElementById("bulkOverwriteInput");
+
+    const setBulkShift = (shift, applyDefaults = true) => {
+      const validShift = shift === "night" ? "night" : "day";
+      if (bulkShiftInput) bulkShiftInput.value = validShift;
+      bulkShiftBtns.forEach((btn) => {
+        const isActive = btn.dataset.shift === validShift;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
+      if (applyDefaults && bulkStartTime && bulkEndTime) {
+        const times = getDefaultShiftTimes(validShift);
+        bulkStartTime.value = times.start;
+        bulkEndTime.value = times.end;
+      }
+    };
+
+    const openBulkModal = () => {
+      const lastDate = new Date(currentYear, currentMonth, 0).getDate();
+
+      if (bulkTitle) {
+        bulkTitle.textContent = `${currentYear}년 ${currentMonth}월 일괄 채우기`;
+      }
+      if (bulkStartDay) {
+        bulkStartDay.min = "1";
+        bulkStartDay.max = String(lastDate);
+        bulkStartDay.value = "1";
+      }
+      if (bulkEndDay) {
+        bulkEndDay.min = "1";
+        bulkEndDay.max = String(lastDate);
+        bulkEndDay.value = String(lastDate);
+      }
+
+      // 기본 선택 요일: 월(1) ~ 금(5)
+      bulkDowBtns.forEach((btn) => {
+        const dow = Number(btn.dataset.dow);
+        const isWeekday = dow >= 1 && dow <= 5;
+        btn.classList.toggle("active", isWeekday);
+        btn.setAttribute("aria-pressed", String(isWeekday));
+      });
+
+      setBulkShift("day", true);
+      if (bulkHolidayOffInput) bulkHolidayOffInput.checked = true;
+      if (bulkOverwriteInput) bulkOverwriteInput.checked = false;
+
+      bulkModal.classList.remove("hidden");
+    };
+
+    const closeBulkModal = () => {
+      if (bulkModal) bulkModal.classList.add("hidden");
+    };
+
+    if (bulkModal && bulkForm) {
+      bulkShiftBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextShift = btn.dataset.shift;
+          if (bulkShiftInput && nextShift === bulkShiftInput.value) return;
+          setBulkShift(nextShift, true);
+        });
+      });
+
+      bulkDowBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextActive = !btn.classList.contains("active");
+          btn.classList.toggle("active", nextActive);
+          btn.setAttribute("aria-pressed", String(nextActive));
+        });
+      });
+
+      if (closeBulkBtn) {
+        closeBulkBtn.addEventListener("click", closeBulkModal);
+      }
+      bulkModal.addEventListener("click", (e) => {
+        if (e.target === bulkModal) closeBulkModal();
+      });
+
+      bulkForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const lastDate = new Date(currentYear, currentMonth, 0).getDate();
+        const startDay = parseInt(bulkStartDay.value, 10);
+        const endDay = parseInt(bulkEndDay.value, 10);
+
+        if (
+          !Number.isInteger(startDay) ||
+          !Number.isInteger(endDay) ||
+          startDay < 1 ||
+          endDay > lastDate ||
+          startDay > endDay
+        ) {
+          alert(
+            `적용 기간은 1일 ~ ${lastDate}일 사이로 올바르게 입력해 주세요.`,
+          );
+          return;
+        }
+
+        const daysOfWeek = Array.from(bulkDowBtns)
+          .filter((btn) => btn.classList.contains("active"))
+          .map((btn) => Number(btn.dataset.dow));
+
+        if (daysOfWeek.length === 0) {
+          alert("적용할 요일을 1개 이상 선택해 주세요.");
+          return;
+        }
+
+        const shift = bulkShiftInput?.value === "night" ? "night" : "day";
+        const start = bulkStartTime?.value || "";
+        const end = bulkEndTime?.value || "";
+
+        if (!start || !end) {
+          alert("출근 시간과 퇴근 시간을 모두 입력해 주세요.");
+          return;
+        }
+
+        const overwrite = Boolean(bulkOverwriteInput?.checked);
+        const autoHolidayOff = Boolean(bulkHolidayOffInput?.checked);
+
+        const template = {
+          type: "work",
+          shift,
+          isSpecial: false,
+          start,
+          end,
+        };
+
+        const { addedCount } = fillWeekdaysByMonth(
+          currentYear,
+          currentMonth,
+          template,
+          overwrite,
+          { startDay, endDay, daysOfWeek, autoHolidayOff },
+        );
+
+        if (addedCount === 0) {
+          alert(
+            "선택한 조건에 새로 채울 빈 날짜가 없어요.\n기존 기록까지 바꾸려면 [이미 입력된 날짜도 덮어쓰기]를 체크해 주세요.",
+          );
+          return;
+        }
+
+        closeBulkModal();
+        renderCalendar();
+      });
+    }
+
     if (autoFillBtn) {
       autoFillBtn.addEventListener("click", () => {
-        const template = getDefaultWeekdayTemplate();
+        if (bulkModal) {
+          openBulkModal();
+          return;
+        }
+
+        // 모달 HTML이 없을 때의 안전 폴백
+        const times = getDefaultShiftTimes("day");
+        const template = {
+          type: "work",
+          shift: "day",
+          isSpecial: false,
+          start: times.start,
+          end: times.end,
+        };
         const { addedCount } = fillWeekdaysByMonth(
           currentYear,
           currentMonth,
@@ -271,7 +457,7 @@
   });
 
   document.addEventListener("DOMContentLoaded", () => {
-    App.settings.init();
+    App.settings.init(currentYear, currentMonth);
     App.modal.init({ onSaved: () => renderCalendar(true) });
     bindNavEvents();
     bindBulkActionEvents();
