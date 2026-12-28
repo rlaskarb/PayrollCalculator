@@ -330,7 +330,7 @@
       setSyncBadge("동기화 오류", "error");
       return;
     }
-    setSyncBadge("동기화됨", "ok");
+    setSyncBadge("로그인중", "ok");
   }
 
   async function saveSettingsToDb(userId, settingsObj) {
@@ -351,7 +351,7 @@
       setSyncBadge("동기화 오류", "error");
       return;
     }
-    setSyncBadge("동기화됨", "ok");
+    setSyncBadge("로그인중", "ok");
   }
 
   function registerCloudAdapter() {
