@@ -336,6 +336,102 @@
   transform: scale(0.98);
 }
 
+/* 푸터 회원탈퇴 버튼 (앞쪽 링크들과 동일한 글씨·간격 + 구분선 자동 표시) */
+.footer-withdraw-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit; /* 부모 링크 영역의 띄어쓰기(gap) 그대로 맞춤 */
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.9rem; /* footer.css의 a 태그 font-size와 다르면 동일 값으로 조정 */
+  font-weight: 700;
+  line-height: inherit;
+  color: var(--text, #f1f5f9);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.footer-withdraw-btn.hidden {
+  display: none;
+}
+
+.footer-withdraw-btn::before {
+  content: "|";
+  color: rgba(148, 163, 184, 0.45);
+  font-weight: 400;
+}
+
+.footer-withdraw-btn:hover {
+  color: #f87171;
+}
+
+/* 회원탈퇴 경고 안내 및 버튼 */
+.delete-warning-box {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  color: #fca5a5;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.delete-warning-box strong {
+  color: #fecaca;
+}
+
+.delete-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.btn-danger {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 비밀번호 확인 라벨 + 일치 여부 안내 가로 배치 */
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between; /* 글자 바로 옆에 붙이려면 flex-start로 변경 */
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.field-label-row label {
+  margin: 0;
+}
+
+.pw-confirm-hint {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.pw-confirm-hint.is-ok {
+  color: #4ade80;
+}
+
+.pw-confirm-hint.is-error {
+  color: #f87171;
+}
+
 @media (max-width: 640px) {
   .header-controls {
     width: 100%;

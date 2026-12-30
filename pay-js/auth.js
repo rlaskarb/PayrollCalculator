@@ -107,6 +107,9 @@
     if (activeUserId) {
       els.openAuthBtn.classList.add("hidden");
       els.userBox.classList.remove("hidden");
+      if (els.openDeleteAccountBtn) {
+        els.openDeleteAccountBtn.classList.remove("hidden");
+      }
       if (els.userEmailText) {
         const displayName = activeNickname
           ? `${activeNickname}님`
@@ -120,6 +123,9 @@
     } else {
       els.openAuthBtn.classList.remove("hidden");
       els.userBox.classList.add("hidden");
+      if (els.openDeleteAccountBtn) {
+        els.openDeleteAccountBtn.classList.add("hidden");
+      }
       if (els.guestBanner) els.guestBanner.classList.remove("hidden");
     }
   }
@@ -146,6 +152,36 @@
     el.textContent = text;
     el.classList.remove("hidden", "is-ok", "is-error");
     el.classList.add(isOk ? "is-ok" : "is-error");
+  }
+
+  function updatePasswordConfirmHint() {
+    if (!els.pwConfirmHint || !els.pwInput || !els.pwConfirmInput) return;
+
+    if (authMode !== "signup" && authMode !== "reset") {
+      showHint(els.pwConfirmHint, "");
+      return;
+    }
+
+    const pw = els.pwInput.value;
+    const pwConfirm = els.pwConfirmInput.value;
+
+    // 비밀번호 확인 칸이 비어 있을 때는 문구 숨김
+    if (!pwConfirm) {
+      showHint(els.pwConfirmHint, "");
+      return;
+    }
+
+    if (pw !== pwConfirm) {
+      showHint(els.pwConfirmHint, "일치하지 않아요", false);
+      return;
+    }
+
+    if (pw.length < 6) {
+      showHint(els.pwConfirmHint, "6자 이상 입력해 주세요", false);
+      return;
+    }
+
+    showHint(els.pwConfirmHint, "비밀번호가 일치해요", true);
   }
 
   /* ==========================================================================
@@ -865,6 +901,106 @@
     }
   }
 
+  function showDeleteMessage(text, isError = true) {
+    if (!els.deleteAccountMessage) return;
+    if (!text) {
+      els.deleteAccountMessage.classList.add("hidden");
+      els.deleteAccountMessage.textContent = "";
+      return;
+    }
+    els.deleteAccountMessage.textContent = text;
+    els.deleteAccountMessage.classList.remove("hidden", "is-error", "is-ok");
+    els.deleteAccountMessage.classList.add(isError ? "is-error" : "is-ok");
+  }
+
+  function openDeleteModal() {
+    if (!client || !activeUserId) {
+      alert("로그인 상태에서만 회원탈퇴를 진행할 수 있어요.");
+      return;
+    }
+    if (els.deleteAccountForm) els.deleteAccountForm.reset();
+    showDeleteMessage("");
+    els.deleteAccountModal.classList.remove("hidden");
+    setTimeout(() => els.deleteConfirmPwInput?.focus(), 50);
+  }
+
+  function closeDeleteModal() {
+    if (!els.deleteAccountModal) return;
+    els.deleteAccountModal.classList.add("hidden");
+    showDeleteMessage("");
+  }
+
+  async function handleDeleteAccount(e) {
+    e.preventDefault();
+    if (!client || !activeUserId || !activeUserEmail) return;
+
+    const password = els.deleteConfirmPwInput.value;
+    if (!password) {
+      showDeleteMessage("본인 확인을 위해 현재 비밀번호를 입력해 주세요.");
+      els.deleteConfirmPwInput.focus();
+      return;
+    }
+
+    const ok = confirm(
+      "정말로 탈퇴하시겠습니까?\n계정과 모든 클라우드 기록이 즉시 삭제되며 복구할 수 없습니다.",
+    );
+    if (!ok) return;
+
+    els.confirmDeleteAccountBtn.disabled = true;
+    showDeleteMessage("비밀번호를 확인하고 있어요...", false);
+
+    try {
+      // 1) 현재 비밀번호 재검증
+      const { error: verifyErr } = await client.auth.signInWithPassword({
+        email: activeUserEmail,
+        password,
+      });
+
+      if (verifyErr) {
+        showDeleteMessage("비밀번호가 올바르지 않아요.", true);
+        els.deleteConfirmPwInput.focus();
+        return;
+      }
+
+      // 2) Supabase RPC로 데이터 및 계정 영구 삭제
+      showDeleteMessage("계정과 데이터를 삭제하고 있어요...", false);
+      const { error: deleteErr } = await client.rpc("delete_own_account");
+
+      if (deleteErr) {
+        console.error("회원탈퇴 오류:", deleteErr);
+        showDeleteMessage(
+          "탈퇴 처리 중 오류가 발생했어요. SQL 함수 설정을 확인해 주세요.",
+          true,
+        );
+        return;
+      }
+
+      // 3) 브라우저 로컬 세션 정리
+      try {
+        await client.auth.signOut({ scope: "local" });
+      } catch (_) {
+        // 이미 삭제된 계정이므로 로컬 정리 중 오류는 무시
+      }
+
+      // 4) 비로그인 모드로 화면 전환
+      activeUserId = null;
+      activeUsername = "";
+      activeUserEmail = "";
+      activeNickname = "";
+      App.storage.disableCloudMode();
+      updateHeaderAuthUI();
+      if (App.settings && App.settings.reload) App.settings.reload();
+      if (App.calendar && App.calendar.render) App.calendar.render();
+
+      closeDeleteModal();
+      alert("회원탈퇴가 완료되었어요. 그동안 이용해 주셔서 감사합니다.");
+    } catch (err) {
+      showDeleteMessage(toKoreanError(err), true);
+    } finally {
+      els.confirmDeleteAccountBtn.disabled = false;
+    }
+  }
+
   /* ==========================================================================
    * 6. DOM 바인딩 및 초기화
    * ========================================================================== */
@@ -937,6 +1073,7 @@
       pwConfirmGroup: document.getElementById("authPasswordConfirmGroup"),
       pwConfirmLabel: document.getElementById("authPasswordConfirmLabel"),
       pwConfirmInput: document.getElementById("authPasswordConfirmInput"),
+      pwConfirmHint: document.getElementById("pwConfirmHint"),
       consentGroup: document.getElementById("authConsentGroup"),
       agreeAllInput: document.getElementById("agreeAllInput"),
       agreeTermsInput: document.getElementById("agreeTermsInput"),
@@ -947,6 +1084,16 @@
       openForgotPwBtn: document.getElementById("openForgotPwBtn"),
       authBackLoginRow: document.getElementById("authBackLoginRow"),
       backToLoginBtn: document.getElementById("backToLoginBtn"),
+      openDeleteAccountBtn: document.getElementById("openDeleteAccountBtn"),
+      deleteAccountModal: document.getElementById("deleteAccountModal"),
+      closeDeleteModalBtn: document.getElementById("closeDeleteModalBtn"),
+      cancelDeleteAccountBtn: document.getElementById("cancelDeleteAccountBtn"),
+      deleteAccountForm: document.getElementById("deleteAccountForm"),
+      deleteConfirmPwInput: document.getElementById("deleteConfirmPwInput"),
+      deleteAccountMessage: document.getElementById("deleteAccountMessage"),
+      confirmDeleteAccountBtn: document.getElementById(
+        "confirmDeleteAccountBtn",
+      ),
     };
 
     if (els.openAuthBtn) {
@@ -971,6 +1118,25 @@
     els.authTabs.forEach((tab) => {
       tab.addEventListener("click", () => setAuthMode(tab.dataset.authTab));
     });
+
+    // bindAuthDOM() 아래쪽 이벤트 바인딩 영역에 추가
+    if (els.openDeleteAccountBtn) {
+      els.openDeleteAccountBtn.addEventListener("click", openDeleteModal);
+    }
+    if (els.closeDeleteModalBtn) {
+      els.closeDeleteModalBtn.addEventListener("click", closeDeleteModal);
+    }
+    if (els.cancelDeleteAccountBtn) {
+      els.cancelDeleteAccountBtn.addEventListener("click", closeDeleteModal);
+    }
+    if (els.deleteAccountModal) {
+      els.deleteAccountModal.addEventListener("click", (e) => {
+        if (e.target === els.deleteAccountModal) closeDeleteModal();
+      });
+    }
+    if (els.deleteAccountForm) {
+      els.deleteAccountForm.addEventListener("submit", handleDeleteAccount);
+    }
 
     // 로그인 -> 비밀번호 찾기 전환 (로그인 칸에 적은 아이디 자동 이어받기)
     if (els.openForgotPwBtn) {
@@ -1021,6 +1187,13 @@
           showHint(els.nicknameCheckHint, "");
         }
       });
+    }
+
+    if (els.pwInput) {
+      els.pwInput.addEventListener("input", updatePasswordConfirmHint);
+    }
+    if (els.pwConfirmInput) {
+      els.pwConfirmInput.addEventListener("input", updatePasswordConfirmHint);
     }
 
     bindConsentEvents();

@@ -589,6 +589,13 @@
           <a href="./about.html">서비스 소개</a>
           <span class="footer-sep" aria-hidden="true">|</span>
           <a href="./privacy.html">개인정보처리방침</a>
+          <button
+            type="button"
+            id="openDeleteAccountBtn"
+            class="footer-withdraw-btn hidden"
+          >
+            회원탈퇴
+          </button>
         </nav>
         <p class="footer-disclaimer">
           본 서비스의 급여·주휴수당·4대보험 및 세금 계산 결과는 입력된 기준에
@@ -1057,9 +1064,18 @@
 
           <!-- [회원가입 · 새 비밀번호 설정 전용] 비밀번호 확인 -->
           <div class="field hidden" id="authPasswordConfirmGroup">
-            <label id="authPasswordConfirmLabel" for="authPasswordConfirmInput"
-              >비밀번호 확인</label
-            >
+            <div class="field-label-row">
+              <label
+                id="authPasswordConfirmLabel"
+                for="authPasswordConfirmInput"
+                >비밀번호 확인</label
+              >
+              <span
+                id="pwConfirmHint"
+                class="pw-confirm-hint hidden"
+                aria-live="polite"
+              ></span>
+            </div>
             <input
               type="password"
               id="authPasswordConfirmInput"
@@ -1163,6 +1179,62 @@
           <div id="authBackLoginRow" class="auth-sub-action hidden">
             <button type="button" id="backToLoginBtn" class="auth-link-btn">
               ← 로그인 화면으로 돌아가기
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 회원탈퇴 확인 모달 -->
+    <div
+      id="deleteAccountModal"
+      class="modal-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deleteModalTitle"
+    >
+      <div class="modal-card auth-modal-card">
+        <div class="modal-header">
+          <h3 id="deleteModalTitle">회원탈퇴</h3>
+          <button
+            type="button"
+            id="closeDeleteModalBtn"
+            class="modal-close-btn"
+            aria-label="닫기"
+          >
+            ✕
+          </button>
+        </div>
+
+        <p class="delete-warning-box">
+          탈퇴 시 계정에 저장된 <strong>모든 출퇴근 기록과 급여 설정</strong>이
+          즉시 영구 삭제되며 복구할 수 없어요.
+        </p>
+
+        <form id="deleteAccountForm" class="modal-form">
+          <div class="field">
+            <label for="deleteConfirmPwInput">본인 확인 비밀번호</label>
+            <input
+              type="password"
+              id="deleteConfirmPwInput"
+              placeholder="현재 비밀번호 입력"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <div id="deleteAccountMessage" class="auth-message hidden"></div>
+
+          <div class="modal-actions delete-modal-actions">
+            <button type="button" id="cancelDeleteAccountBtn" class="btn">
+              취소
+            </button>
+            <button
+              type="submit"
+              id="confirmDeleteAccountBtn"
+              class="btn btn-danger"
+            >
+              영구 탈퇴하기
             </button>
           </div>
         </form>
