@@ -1,5 +1,5 @@
 /* ==========================================================================
- * 8. 헤더 브랜드 로고 · 하단 이용 가이드 · 푸터
+ * 헤더 브랜드 로고 · 하단 이용 가이드 · 푸터 (Light Theme)
  * ========================================================================== */
 .brand-header {
   display: flex;
@@ -13,6 +13,7 @@
   justify-content: center;
   flex-shrink: 0;
   text-decoration: none;
+  border-radius: 14px;
   transition: transform 0.15s ease;
 }
 
@@ -34,27 +35,28 @@
 .brand-pill {
   font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  padding: 2px 8px;
+  letter-spacing: 0.02em;
+  padding: 3px 9px;
   border-radius: 999px;
-  color: #7dd3fc;
-  background: rgba(56, 189, 248, 0.14);
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #1b64da;
+  background: #ebf4ff;
+  border: 1px solid #d0e5ff;
 }
 
 /* 하단 2×2 이용 가이드 */
 .guide-section {
-  margin-top: 28px;
+  margin-top: 24px;
 }
 
 .guide-section-title {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 16px;
-  font-size: 1.18rem;
+  margin: 0 0 14px;
+  font-size: 1.16rem;
   font-weight: 800;
-  color: var(--text, #f1f5f9);
+  letter-spacing: -0.02em;
+  color: var(--text, #191f28);
 }
 
 .guide-grid {
@@ -64,10 +66,19 @@
 }
 
 .guide-card {
-  background-color: var(--surface, #181c26);
-  border: 1px solid var(--border, #2a3142);
-  border-radius: 14px;
-  padding: 20px;
+  background-color: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.05);
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.guide-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
 }
 
 .guide-card h3 {
@@ -76,27 +87,28 @@
   gap: 6px;
   margin: 0 0 10px;
   font-size: 0.98rem;
-  font-weight: 700;
-  color: #7dd3fc;
+  font-weight: 800;
+  color: #1b64da;
 }
 
 .guide-card p {
   margin: 0;
-  font-size: 0.86rem;
+  font-size: 0.87rem;
   line-height: 1.65;
-  color: #cbd5e1;
+  color: var(--text-sub, #4e5968);
   word-break: keep-all;
 }
 
 .guide-card strong {
-  color: #f8fafc;
+  color: var(--text, #191f28);
+  font-weight: 700;
 }
 
 /* 하단 푸터 */
 .site-footer {
   margin-top: 32px;
-  padding: 24px 12px 12px;
-  border-top: 1px solid var(--border, #2a3142);
+  padding: 28px 12px 12px;
+  border-top: 1px solid var(--border, #e5e8eb);
   text-align: center;
 }
 
@@ -104,39 +116,42 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 12px;
   font-size: 0.84rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .footer-links a {
-  color: #e2e8f0;
+  color: var(--text-sub, #4e5968);
   text-decoration: none;
+  transition: color 0.15s ease;
 }
 
 .footer-links a:hover {
-  color: #38bdf8;
+  color: var(--primary, #3182f6);
   text-decoration: underline;
 }
 
 .footer-sep {
-  color: var(--border, #334155);
+  color: var(--border-strong, #d1d6db);
+  font-weight: 400;
 }
 
 .footer-disclaimer {
   margin: 0 auto 8px;
   max-width: 680px;
   font-size: 0.78rem;
-  line-height: 1.55;
-  color: var(--text-muted, #94a3b8);
+  line-height: 1.6;
+  color: var(--text-muted, #8b95a1);
   word-break: keep-all;
 }
 
 .footer-copy {
   margin: 0;
   font-size: 0.75rem;
-  color: #64748b;
+  color: #9aa3ae;
 }
 
 .footer-dev {
@@ -146,23 +161,23 @@
   flex-wrap: wrap;
   gap: 5px;
   margin: 7px 0 0;
-  font-size: 0.73rem;
-  color: #64748b;
+  font-size: 0.74rem;
+  color: #9aa3ae;
 }
 
 .footer-dev-name {
-  color: #94a3b8;
-  font-weight: 600;
+  color: var(--text-sub, #4e5968);
+  font-weight: 700;
   transition: color 0.15s ease;
 }
 
 .footer-dev-name:hover {
-  color: #7dd3fc;
+  color: var(--primary, #3182f6);
 }
 
 .footer-dev-handle {
-  color: #475569;
-  font-size: 0.7rem;
+  color: var(--text-muted, #8b95a1);
+  font-size: 0.71rem;
 }
 
 @media (max-width: 768px) {
@@ -171,7 +186,7 @@
   }
 
   .guide-card {
-    padding: 16px;
+    padding: 18px;
   }
 
   .brand-header {

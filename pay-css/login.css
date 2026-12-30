@@ -1,31 +1,35 @@
 /* ==========================================================================
- * 로그인 · 클라우드 동기화 UI 스타일
+ * 로그인 · 클라우드 동기화 · 비밀번호 찾기 · 회원탈퇴 (Light Theme)
  * ========================================================================== */
 .auth-open-btn {
-  padding: 8px 14px;
-  border-color: rgba(56, 189, 248, 0.45);
-  background: rgba(56, 189, 248, 0.12);
-  color: #7dd3fc;
+  padding: 9px 15px;
+  border-color: #bfdbfe;
+  background: #ebf4ff;
+  color: #1b64da;
+  border-radius: 11px;
 }
 
 .auth-open-btn:hover {
-  background: rgba(56, 189, 248, 0.22);
+  background: #dbeafe;
+  border-color: #93c5fd;
 }
 
 .auth-user-box {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 6px 4px 10px;
-  background: var(--surface, #1e293b);
-  border: 1px solid var(--border, #334155);
-  border-radius: 10px;
+  padding: 5px 6px 5px 12px;
+  background: #ffffff;
+  border: 1px solid var(--border, #e5e8eb);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
   max-width: 100%;
 }
 
 .auth-user-email {
-  font-size: 0.8rem;
-  color: var(--text, #f1f5f9);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text, #191f28);
   max-width: 150px;
   white-space: nowrap;
   overflow: hidden;
@@ -35,26 +39,27 @@
 .sync-badge {
   font-size: 0.7rem;
   font-weight: 700;
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 999px;
-  background: rgba(52, 211, 153, 0.16);
-  color: #34d399;
+  background: #e6fcf5;
+  color: #0ca678;
   flex-shrink: 0;
 }
 
 .sync-badge.is-saving {
-  background: rgba(56, 189, 248, 0.16);
-  color: #7dd3fc;
+  background: #ebf4ff;
+  color: #1b64da;
 }
 
 .sync-badge.is-error {
-  background: rgba(251, 113, 133, 0.18);
-  color: #fb7185;
+  background: #ffebee;
+  color: #f04452;
 }
 
 .auth-logout-btn {
-  padding: 5px 10px;
+  padding: 6px 10px;
   font-size: 0.76rem;
+  border-radius: 8px;
 }
 
 .guest-sync-banner {
@@ -63,51 +68,57 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px dashed rgba(56, 189, 248, 0.35);
-  font-size: 0.82rem;
-  color: var(--text-muted, #94a3b8);
+  padding: 13px 18px;
+  border-radius: 16px;
+  background: #ebf4ff;
+  border: 1px solid #d0e5ff;
+  font-size: 0.84rem;
+  color: var(--text-sub, #4e5968);
 }
 
 .guest-sync-banner strong {
-  color: var(--text, #f1f5f9);
+  color: #1b64da;
 }
 
-/* 로그인 모달 내부 */
+/* ==========================================================================
+ * 로그인 · 회원가입 모달 내부
+ * ========================================================================== */
 .auth-guide-text {
-  font-size: 0.82rem;
-  line-height: 1.5;
-  color: var(--text-muted, #94a3b8);
-  margin-bottom: 14px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-sub, #4e5968);
+  margin-bottom: 16px;
+  word-break: keep-all;
 }
 
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 4px;
   padding: 4px;
-  background: var(--bg, #0f172a);
-  border: 1px solid var(--border, #334155);
-  border-radius: 10px;
-  margin-bottom: 16px;
+  background: #eff2f6;
+  border: none;
+  border-radius: 13px;
+  margin-bottom: 18px;
 }
 
 .auth-tab {
   min-height: 40px;
   border: none;
-  border-radius: 7px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-sub, #4e5968);
+  font-family: inherit;
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
+  transition: all 0.18s ease;
 }
 
 .auth-tab.active {
-  background: var(--primary, #38bdf8);
-  color: #0f172a;
+  background: #ffffff;
+  color: var(--primary, #3182f6);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
 .auth-modal-card input[type="text"],
@@ -116,18 +127,28 @@
   width: 100%;
   min-width: 0;
   min-height: 46px;
-  padding: 10px 12px;
+  padding: 10px 13px;
   font-size: 16px;
-  color: #ffffff;
-  background-color: var(--bg, #0f1117);
-  border: 1.5px solid var(--border, #333c52);
-  border-radius: 10px;
+  color: var(--text, #191f28);
+  background-color: var(--surface-soft, #f7f9fc);
+  border: 1.5px solid var(--border, #e5e8eb);
+  border-radius: 12px;
   box-sizing: border-box;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.auth-modal-card input::placeholder {
+  color: #adb5bd;
 }
 
 .auth-modal-card input:focus {
   outline: none;
-  border-color: var(--primary, #38bdf8);
+  background-color: #ffffff;
+  border-color: var(--primary, #3182f6);
+  box-shadow: 0 0 0 3px rgba(49, 130, 246, 0.14);
 }
 
 .check-input-row {
@@ -145,14 +166,15 @@
   padding: 0 14px;
   white-space: nowrap;
   flex-shrink: 0;
-  border-radius: 10px;
-  border-color: rgba(56, 189, 248, 0.45);
-  background: rgba(56, 189, 248, 0.12);
-  color: #7dd3fc;
+  border-radius: 12px;
+  border-color: #bfdbfe;
+  background: #ebf4ff;
+  color: #1b64da;
 }
 
 .inline-check-btn:hover:not(:disabled) {
-  background: rgba(56, 189, 248, 0.22);
+  background: #dbeafe;
+  border-color: #93c5fd;
 }
 
 .inline-check-btn:disabled {
@@ -162,36 +184,40 @@
 
 .field-hint {
   font-size: 0.78rem;
+  font-weight: 600;
   line-height: 1.4;
   margin-top: 2px;
 }
 
 .field-hint.is-ok {
-  color: #6ee7b7;
+  color: #0ca678;
 }
 
 .field-hint.is-error {
-  color: #fca5a5;
+  color: #f04452;
 }
 
 .auth-message {
-  padding: 9px 12px;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  line-height: 1.4;
+  padding: 10px 13px;
+  border-radius: 11px;
+  font-size: 0.83rem;
+  font-weight: 500;
+  line-height: 1.48;
+  word-break: keep-all;
 }
 
 .auth-message.is-error {
-  background: rgba(248, 113, 113, 0.14);
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  color: #fecaca;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
 }
 
 .auth-message.is-ok {
-  background: rgba(52, 211, 153, 0.12);
-  border: 1px solid rgba(52, 211, 153, 0.35);
-  color: #a7f3d0;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
 }
+
 /* ==========================================================================
  * 회원가입 약관 동의 및 [보기] 버튼 스타일
  * ========================================================================== */
@@ -200,9 +226,9 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border-radius: 12px;
-  background-color: var(--bg, #0f1117);
-  border: 1px solid var(--border, #2a3142);
+  border-radius: 14px;
+  background-color: var(--surface-soft, #f7f9fc);
+  border: 1px solid var(--border, #e5e8eb);
 }
 
 .consent-box.hidden,
@@ -215,9 +241,9 @@
   align-items: center;
   gap: 8px;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--border, #2a3142);
+  border-bottom: 1px solid var(--border, #e5e8eb);
   font-size: 0.92rem;
-  color: var(--text, #f1f5f9);
+  color: var(--text, #191f28);
   cursor: pointer;
 }
 
@@ -233,16 +259,16 @@
   align-items: center;
   gap: 8px;
   font-size: 0.84rem;
-  color: #cbd5e1;
+  color: var(--text-sub, #4e5968);
   cursor: pointer;
   min-width: 0;
 }
 
 .consent-all input[type="checkbox"],
 .consent-label input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--primary, #38bdf8);
+  width: 17px;
+  height: 17px;
+  accent-color: var(--primary, #3182f6);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -250,35 +276,32 @@
 .consent-view-btn {
   padding: 4px 10px;
   font-size: 0.74rem;
-  font-weight: 600;
-  color: #94a3b8;
-  background-color: rgba(148, 163, 184, 0.1);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 6px;
+  font-weight: 700;
+  color: var(--text-sub, #4e5968);
+  background-color: #ffffff;
+  border: 1px solid var(--border, #e5e8eb);
+  border-radius: 7px;
   cursor: pointer;
   flex-shrink: 0;
-  transition:
-    color 0.15s,
-    border-color 0.15s,
-    background-color 0.15s;
+  transition: all 0.15s ease;
 }
 
 .consent-view-btn:hover {
-  color: #7dd3fc;
-  border-color: rgba(56, 189, 248, 0.55);
-  background-color: rgba(56, 189, 248, 0.14);
+  color: var(--primary, #3182f6);
+  border-color: #93c5fd;
+  background-color: #ebf4ff;
 }
 
 .consent-detail {
-  padding: 10px 12px;
+  padding: 11px 13px;
   max-height: 130px;
   overflow-y: auto;
-  border-radius: 8px;
-  background-color: rgba(24, 28, 38, 0.9);
-  border: 1px solid var(--border, #2a3142);
+  border-radius: 10px;
+  background-color: #ffffff;
+  border: 1px solid var(--border, #e5e8eb);
   font-size: 0.76rem;
   line-height: 1.55;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-sub, #4e5968);
 }
 
 .consent-detail p {
@@ -290,7 +313,7 @@
 }
 
 .consent-detail strong {
-  color: #e2e8f0;
+  color: var(--text, #191f28);
 }
 
 /* 비밀번호 찾기 / 로그인 돌아가기 하단 보조 영역 */
@@ -299,7 +322,7 @@
   justify-content: center;
   margin-top: 2px;
   padding-top: 14px;
-  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  border-top: 1px solid #f2f4f6;
 }
 
 .auth-link-btn {
@@ -312,8 +335,9 @@
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
-  font-size: 0.82rem;
-  color: var(--text-muted, #94a3b8);
+  font-family: inherit;
+  font-size: 0.83rem;
+  color: var(--text-sub, #4e5968);
   cursor: pointer;
   transition:
     background-color 0.15s ease,
@@ -322,14 +346,14 @@
 }
 
 .auth-link-btn strong {
-  color: #7dd3fc;
+  color: var(--primary, #3182f6);
   font-weight: 700;
 }
 
 .auth-link-btn:hover {
-  background: rgba(56, 189, 248, 0.1);
-  border-color: rgba(56, 189, 248, 0.28);
-  color: var(--text, #f1f5f9);
+  background: #ebf4ff;
+  border-color: #d0e5ff;
+  color: var(--text, #191f28);
 }
 
 .auth-link-btn:active {
@@ -340,15 +364,15 @@
 .footer-withdraw-btn {
   display: inline-flex;
   align-items: center;
-  gap: inherit; /* 부모 링크 영역의 띄어쓰기(gap) 그대로 맞춤 */
+  gap: inherit;
   background: none;
   border: none;
   padding: 0;
   font-family: inherit;
-  font-size: 0.9rem; /* footer.css의 a 태그 font-size와 다르면 동일 값으로 조정 */
+  font-size: 0.84rem;
   font-weight: 700;
   line-height: inherit;
-  color: var(--text, #f1f5f9);
+  color: var(--text-sub, #4e5968);
   text-decoration: none;
   cursor: pointer;
   transition: color 0.15s ease;
@@ -360,28 +384,29 @@
 
 .footer-withdraw-btn::before {
   content: "|";
-  color: rgba(148, 163, 184, 0.45);
+  color: var(--border-strong, #d1d6db);
   font-weight: 400;
 }
 
 .footer-withdraw-btn:hover {
-  color: #f87171;
+  color: var(--danger, #f04452);
 }
 
 /* 회원탈퇴 경고 안내 및 버튼 */
 .delete-warning-box {
   margin: 0 0 14px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.28);
-  color: #fca5a5;
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
   font-size: 0.84rem;
   line-height: 1.55;
+  word-break: keep-all;
 }
 
 .delete-warning-box strong {
-  color: #fecaca;
+  color: #7f1d1d;
 }
 
 .delete-modal-actions {
@@ -390,27 +415,11 @@
   gap: 8px;
 }
 
-.btn-danger {
-  background: #dc2626;
-  border-color: #dc2626;
-  color: #ffffff;
-}
-
-.btn-danger:hover:not(:disabled) {
-  background: #b91c1c;
-  border-color: #b91c1c;
-}
-
-.btn-danger:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
 /* 비밀번호 확인 라벨 + 일치 여부 안내 가로 배치 */
 .field-label-row {
   display: flex;
   align-items: center;
-  justify-content: space-between; /* 글자 바로 옆에 붙이려면 flex-start로 변경 */
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -421,15 +430,15 @@
 
 .pw-confirm-hint {
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .pw-confirm-hint.is-ok {
-  color: #4ade80;
+  color: #0ca678;
 }
 
 .pw-confirm-hint.is-error {
-  color: #f87171;
+  color: #f04452;
 }
 
 @media (max-width: 640px) {
@@ -449,6 +458,7 @@
   }
 
   .guest-sync-banner {
-    font-size: 0.78rem;
+    font-size: 0.8rem;
+    padding: 12px 14px;
   }
 }
