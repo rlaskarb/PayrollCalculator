@@ -1,30 +1,36 @@
 /**
  * ============================================================================
- * 출퇴근 월급계산기 - Supabase 아이디 로그인 · 닉네임 · 클라우드 동기화 (auth.js)
+ * 출퇴근 월급계산기 - Supabase 아이디 로그인 · 비밀번호 재설정 · 클라우드 동기화 (auth.js)
  * ----------------------------------------------------------------------------
- * - 로그인:   아이디 + 비밀번호 (내부에서 연결된 이메일 조회 후 Supabase 인증)
- * - 회원가입: 아이디(중복확인) + 닉네임(중복확인) + 이메일 + 비밀번호 + 약관 동의
- * - 화면표시: 로그인 시 상단에 '닉네임님' 표시
+ * - 로그인:       아이디 + 비밀번호 (내부에서 연결된 이메일 조회 후 Supabase 인증)
+ * - 회원가입:     아이디(중복확인) + 닉네임(중복확인) + 이메일 + 비밀번호 + 약관 동의
+ * - 비밀번호 찾기: 이메일(또는 아이디)로 재설정 링크 발송 -> 링크 클릭 시 새 비밀번호 설정
+ * - 화면표시:     로그인 시 상단에 '닉네임님' 표시
  * ============================================================================
  */
 (function (App) {
   /* ==========================================================================
-   * ★ [필수 확인] 본인의 Project URL과 Publishable Key를 그대로 넣어주세요
+   * ★ [필수 확인] 본인의 Project URL과 Publishable Key
    * ========================================================================== */
   const SUPABASE_URL = "https://lgkfuqixwftqnurnrxtu.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY =
     "sb_publishable_Hsv0YyuG3HHnHrm2J-Wldw_U7n_Fjbb";
 
+  const SYNC_OK_LABEL = "로그인중";
+
   // 아이디: 영문·숫자·밑줄(_) 4~16자 / 닉네임: 한글·영문·숫자·밑줄(_) 2~12자
   const USERNAME_REGEX = /^[a-zA-Z0-9_]{4,16}$/;
   const NICKNAME_REGEX = /^[가-힣a-zA-Z0-9_]{2,12}$/;
+
+  const DEFAULT_GUIDE_TEXT =
+    "로그인하지 않아도 바로 계산할 수 있어요. PC와 스마트폰에서 함께 기록하거나 캐시 삭제 시 기록을 안전하게 보관하고 싶을 때 로그인하세요.";
 
   let client = null;
   let activeUserId = null;
   let activeUsername = "";
   let activeUserEmail = "";
   let activeNickname = "";
-  let authMode = "login"; // "login" | "signup"
+  let authMode = "login"; // "login" | "signup" | "forgot" | "reset"
   let isExplicitLogin = false;
   let verifiedUsername = "";
   let verifiedNickname = "";
@@ -39,6 +45,13 @@
     );
   }
 
+  function maskEmail(email) {
+    const [local, domain] = String(email || "").split("@");
+    if (!local || !domain) return "";
+    const visible = local.slice(0, Math.min(2, local.length));
+    return `${visible}***@${domain}`;
+  }
+
   function toKoreanError(err) {
     const msg = String(err?.message || err || "");
     if (msg.includes("Invalid login credentials")) {
@@ -50,6 +63,9 @@
     if (msg.includes("Password should be at least")) {
       return "비밀번호는 최소 6자 이상으로 입력해 주세요.";
     }
+    if (msg.includes("New password should be different")) {
+      return "이전 비밀번호와 다른 새 비밀번호를 입력해 주세요.";
+    }
     if (
       msg.includes("Unable to validate email") ||
       msg.includes("Invalid email")
@@ -58,6 +74,15 @@
     }
     if (msg.includes("Email not confirmed")) {
       return "이메일 인증이 완료되지 않았어요. 메일함의 인증 링크를 먼저 눌러주세요.";
+    }
+    if (
+      msg.includes("rate limit") ||
+      msg.includes("For security purposes, you can only request this")
+    ) {
+      return "보안을 위해 메일 발송이 잠시 제한되었어요. 1분 뒤 다시 시도해 주세요.";
+    }
+    if (msg.includes("Auth session missing")) {
+      return "인증 링크가 만료되었어요. 비밀번호 찾기를 다시 진행해 주세요.";
     }
     if (msg.includes("Database error saving new user")) {
       return "이미 사용 중인 아이디 또는 닉네임이에요. 다시 확인해 주세요.";
@@ -312,7 +337,7 @@
       setSyncBadge("동기화 오류", "error");
       return;
     }
-    setSyncBadge("로그인중", "ok");
+    setSyncBadge(SYNC_OK_LABEL, "ok");
   }
 
   async function deleteLogsFromDb(userId, dateList) {
@@ -330,7 +355,7 @@
       setSyncBadge("동기화 오류", "error");
       return;
     }
-    setSyncBadge("로그인중", "ok");
+    setSyncBadge(SYNC_OK_LABEL, "ok");
   }
 
   async function saveSettingsToDb(userId, settingsObj) {
@@ -351,7 +376,7 @@
       setSyncBadge("동기화 오류", "error");
       return;
     }
-    setSyncBadge("로그인중", "ok");
+    setSyncBadge(SYNC_OK_LABEL, "ok");
   }
 
   function registerCloudAdapter() {
@@ -364,9 +389,14 @@
   }
 
   /* ==========================================================================
-   * 4. 로그인 세션 변경 처리 (비로그인 기록 병합 팝업 없이 계정 데이터 즉시 로드)
+   * 4. 로그인 세션 변경 및 이메일 비밀번호 재설정 링크 복귀 감지
    * ========================================================================== */
   async function handleSessionChange(event, session) {
+    // 이메일의 재설정 링크를 눌러 접속한 경우: 즉시 [새 비밀번호 설정] 모달 열기
+    if (event === "PASSWORD_RECOVERY") {
+      openAuthModal("reset");
+    }
+
     if (event === "TOKEN_REFRESHED" && session?.user?.id === activeUserId) {
       return;
     }
@@ -405,7 +435,7 @@
         App.storage.enableCloudMode(logsMap, effectiveSettings);
         if (App.settings && App.settings.reload) App.settings.reload();
         if (App.calendar && App.calendar.render) App.calendar.render();
-        setSyncBadge("로그인중", "ok");
+        setSyncBadge(SYNC_OK_LABEL, "ok");
       } catch (err) {
         console.error("클라우드 데이터 불러오기 실패:", err);
         setSyncBadge("불러오기 실패", "error");
@@ -430,24 +460,53 @@
   }
 
   /* ==========================================================================
-   * 5. 로그인 / 회원가입 모달 및 약관 동의 제어
+   * 5. 로그인 / 회원가입 / 비밀번호 찾기 / 새 비밀번호 설정 모달 제어
    * ========================================================================== */
   function setAuthMode(nextMode) {
-    authMode = nextMode === "signup" ? "signup" : "login";
+    const allowed = ["login", "signup", "forgot", "reset"];
+    authMode = allowed.includes(nextMode) ? nextMode : "login";
     verifiedUsername = "";
     verifiedNickname = "";
 
+    const isLogin = authMode === "login";
+    const isSignup = authMode === "signup";
+    const isForgot = authMode === "forgot";
+    const isReset = authMode === "reset";
+
+    // 상단 탭(로그인 / 회원가입)은 비밀번호 찾기·재설정 화면에서는 숨김
+    if (els.authTabsWrap) {
+      els.authTabsWrap.classList.toggle("hidden", isForgot || isReset);
+    }
     els.authTabs.forEach((tab) => {
       const isActive = tab.dataset.authTab === authMode;
       tab.classList.toggle("active", isActive);
       tab.setAttribute("aria-selected", String(isActive));
     });
 
-    const isSignup = authMode === "signup";
+    // 제목 및 안내 문구 전환
+    if (els.authModalTitle) {
+      if (isForgot) els.authModalTitle.textContent = "비밀번호 찾기";
+      else if (isReset) els.authModalTitle.textContent = "새 비밀번호 설정";
+      else els.authModalTitle.textContent = "클라우드 동기화";
+    }
+    if (els.authGuideText) {
+      if (isForgot) {
+        els.authGuideText.textContent =
+          "가입 시 등록한 이메일(또는 아이디)을 입력하면 비밀번호 재설정 링크를 메일로 보내드려요.";
+      } else if (isReset) {
+        els.authGuideText.textContent =
+          "이메일 인증이 완료되었어요. 앞으로 사용할 새 비밀번호를 입력해 주세요.";
+      } else {
+        els.authGuideText.textContent = DEFAULT_GUIDE_TEXT;
+      }
+    }
 
-    // 로그인 전용 vs 회원가입 전용 필드 전환 (숨긴 입력칸은 required 해제 필수)
-    els.loginIdGroup.classList.toggle("hidden", isSignup);
-    els.loginIdInput.required = !isSignup;
+    // 모드별 입력칸 표시 및 required 속성 전환
+    els.loginIdGroup.classList.toggle("hidden", !isLogin);
+    els.loginIdInput.required = isLogin;
+
+    els.resetIdGroup.classList.toggle("hidden", !isForgot);
+    els.resetIdInput.required = isForgot;
 
     els.usernameGroup.classList.toggle("hidden", !isSignup);
     els.usernameInput.required = isSignup;
@@ -458,13 +517,43 @@
     els.emailGroup.classList.toggle("hidden", !isSignup);
     els.emailInput.required = isSignup;
 
-    els.pwConfirmGroup.classList.toggle("hidden", !isSignup);
-    els.pwConfirmInput.required = isSignup;
+    const showPassword = isLogin || isSignup || isReset;
+    els.pwGroup.classList.toggle("hidden", !showPassword);
+    els.pwInput.required = showPassword;
+    els.pwInput.autocomplete = isLogin ? "current-password" : "new-password";
+    if (els.pwLabel) {
+      els.pwLabel.textContent = isReset
+        ? "새 비밀번호 (6자 이상)"
+        : "비밀번호 (6자 이상)";
+    }
+    els.pwInput.placeholder = isReset ? "새 비밀번호 입력" : "비밀번호 입력";
+
+    const showPwConfirm = isSignup || isReset;
+    els.pwConfirmGroup.classList.toggle("hidden", !showPwConfirm);
+    els.pwConfirmInput.required = showPwConfirm;
+    if (els.pwConfirmLabel) {
+      els.pwConfirmLabel.textContent = isReset
+        ? "새 비밀번호 확인"
+        : "비밀번호 확인";
+    }
+    els.pwConfirmInput.placeholder = isReset
+      ? "새 비밀번호 한 번 더 입력"
+      : "비밀번호 한 번 더 입력";
 
     els.consentGroup.classList.toggle("hidden", !isSignup);
 
-    els.pwInput.autocomplete = isSignup ? "new-password" : "current-password";
-    els.authSubmitBtn.textContent = isSignup ? "가입하고 바로 시작" : "로그인";
+    if (els.authForgotRow) {
+      els.authForgotRow.classList.toggle("hidden", !isLogin);
+    }
+    if (els.authBackLoginRow) {
+      els.authBackLoginRow.classList.toggle("hidden", !isForgot);
+    }
+
+    // 제출 버튼 문구
+    if (isSignup) els.authSubmitBtn.textContent = "가입하고 바로 시작";
+    else if (isForgot) els.authSubmitBtn.textContent = "재설정 메일 보내기";
+    else if (isReset) els.authSubmitBtn.textContent = "비밀번호 변경하기";
+    else els.authSubmitBtn.textContent = "로그인";
 
     showHint(els.usernameCheckHint, "");
     showHint(els.nicknameCheckHint, "");
@@ -483,18 +572,18 @@
     document.querySelectorAll(".consent-detail").forEach((box) => {
       box.classList.add("hidden");
     });
-    // ★ 이 3줄만 추가
     document.querySelectorAll("[data-consent-toggle]").forEach((btn) => {
       btn.textContent = "보기";
     });
-    // ★ 아래 두 줄은 그대로 유지!
+
     setAuthMode(defaultMode);
     els.authModal.classList.remove("hidden");
 
     setTimeout(() => {
-      const target =
-        defaultMode === "signup" ? els.usernameInput : els.loginIdInput;
-      target?.focus();
+      if (defaultMode === "signup") els.usernameInput?.focus();
+      else if (defaultMode === "forgot") els.resetIdInput?.focus();
+      else if (defaultMode === "reset") els.pwInput?.focus();
+      else els.loginIdInput?.focus();
     }, 50);
   }
 
@@ -509,9 +598,108 @@
     e.preventDefault();
     if (!client) return;
 
+    /* -------------------- A. 비밀번호 재설정 메일 발송 -------------------- */
+    if (authMode === "forgot") {
+      const inputVal = els.resetIdInput.value.trim();
+      if (!inputVal) {
+        showAuthMessage("가입한 이메일 또는 아이디를 입력해 주세요.");
+        els.resetIdInput.focus();
+        return;
+      }
+
+      els.authSubmitBtn.disabled = true;
+      showAuthMessage("비밀번호 재설정 메일을 보내고 있어요...", false);
+
+      try {
+        let targetEmail = inputVal;
+
+        // '@'가 없으면 아이디로 간주하고 DB에서 연결된 이메일 조회
+        if (!inputVal.includes("@")) {
+          const { data: resolvedEmail, error: lookupError } = await client.rpc(
+            "get_email_by_username",
+            { p_username: inputVal.toLowerCase() },
+          );
+
+          if (lookupError || !resolvedEmail) {
+            showAuthMessage(
+              "입력하신 아이디로 가입된 계정을 찾지 못했어요. 아이디 또는 이메일을 다시 확인해 주세요.",
+              true,
+            );
+            return;
+          }
+          targetEmail = resolvedEmail;
+        }
+
+        const redirectUrl = `${window.location.origin}${window.location.pathname}`;
+        const { error } = await client.auth.resetPasswordForEmail(targetEmail, {
+          redirectTo: redirectUrl,
+        });
+
+        if (error) {
+          showAuthMessage(toKoreanError(error), true);
+          return;
+        }
+
+        const masked = maskEmail(targetEmail);
+        showAuthMessage(
+          `${masked ? `${masked} 주소로 ` : ""}비밀번호 재설정 메일을 보냈어요! 메일함(스팸함 포함)에서 링크를 눌러 새 비밀번호를 설정해 주세요.`,
+          false,
+        );
+      } catch (err) {
+        showAuthMessage(toKoreanError(err), true);
+      } finally {
+        els.authSubmitBtn.disabled = false;
+      }
+      return;
+    }
+
     const password = els.pwInput.value;
 
-    /* -------------------- A. 아이디 로그인 처리 -------------------- */
+    /* -------------------- B. 이메일 링크 복귀 후 새 비밀번호 저장 -------------------- */
+    if (authMode === "reset") {
+      if (password.length < 6) {
+        showAuthMessage("새 비밀번호는 6자 이상으로 입력해 주세요.");
+        els.pwInput.focus();
+        return;
+      }
+
+      if (password !== els.pwConfirmInput.value) {
+        showAuthMessage("새 비밀번호 확인이 일치하지 않아요.");
+        els.pwConfirmInput.focus();
+        return;
+      }
+
+      els.authSubmitBtn.disabled = true;
+      showAuthMessage("비밀번호를 변경하고 있어요...", false);
+
+      try {
+        const { error } = await client.auth.updateUser({ password });
+        if (error) {
+          showAuthMessage(toKoreanError(error), true);
+          return;
+        }
+
+        // 주소창에 남은 인증 토큰 해시/쿼리 정리
+        if (window.location.hash || window.location.search) {
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+
+        showAuthMessage(
+          "비밀번호가 성공적으로 변경되었어요! 바로 이어서 이용하실 수 있어요.",
+          false,
+        );
+        setTimeout(() => {
+          closeAuthModal();
+        }, 1200);
+      } catch (err) {
+        showAuthMessage(toKoreanError(err), true);
+      } finally {
+        els.authSubmitBtn.disabled = false;
+      }
+      return;
+    }
+
+    /* -------------------- C. 아이디 로그인 처리 -------------------- */
     if (authMode === "login") {
       const loginId = els.loginIdInput.value.trim();
       if (!loginId || !password) {
@@ -562,7 +750,7 @@
       return;
     }
 
-    /* -------------------- B. 회원가입 처리 -------------------- */
+    /* -------------------- D. 회원가입 처리 -------------------- */
     const username = els.usernameInput.value.trim().toLowerCase();
     const nickname = els.nicknameInput.value.trim();
     const email = els.emailInput.value.trim();
@@ -723,11 +911,16 @@
       syncBadge: document.getElementById("syncStatusBadge"),
       logoutBtn: document.getElementById("logoutBtn"),
       authModal: document.getElementById("authModal"),
+      authModalTitle: document.getElementById("authModalTitle"),
+      authGuideText: document.getElementById("authGuideText"),
       closeAuthModalBtn: document.getElementById("closeAuthModalBtn"),
+      authTabsWrap: document.getElementById("authTabsWrap"),
       authTabs: document.querySelectorAll("[data-auth-tab]"),
       authForm: document.getElementById("authForm"),
       loginIdGroup: document.getElementById("authLoginIdGroup"),
       loginIdInput: document.getElementById("authLoginIdInput"),
+      resetIdGroup: document.getElementById("authResetIdGroup"),
+      resetIdInput: document.getElementById("authResetIdInput"),
       usernameGroup: document.getElementById("authUsernameGroup"),
       usernameInput: document.getElementById("authUsernameInput"),
       checkUsernameBtn: document.getElementById("checkUsernameBtn"),
@@ -738,8 +931,11 @@
       nicknameCheckHint: document.getElementById("nicknameCheckHint"),
       emailGroup: document.getElementById("authEmailGroup"),
       emailInput: document.getElementById("authEmailInput"),
+      pwGroup: document.getElementById("authPasswordGroup"),
+      pwLabel: document.getElementById("authPasswordLabel"),
       pwInput: document.getElementById("authPasswordInput"),
       pwConfirmGroup: document.getElementById("authPasswordConfirmGroup"),
+      pwConfirmLabel: document.getElementById("authPasswordConfirmLabel"),
       pwConfirmInput: document.getElementById("authPasswordConfirmInput"),
       consentGroup: document.getElementById("authConsentGroup"),
       agreeAllInput: document.getElementById("agreeAllInput"),
@@ -747,6 +943,10 @@
       agreePrivacyInput: document.getElementById("agreePrivacyInput"),
       authMessage: document.getElementById("authMessage"),
       authSubmitBtn: document.getElementById("authSubmitBtn"),
+      authForgotRow: document.getElementById("authForgotRow"),
+      openForgotPwBtn: document.getElementById("openForgotPwBtn"),
+      authBackLoginRow: document.getElementById("authBackLoginRow"),
+      backToLoginBtn: document.getElementById("backToLoginBtn"),
     };
 
     if (els.openAuthBtn) {
@@ -771,6 +971,27 @@
     els.authTabs.forEach((tab) => {
       tab.addEventListener("click", () => setAuthMode(tab.dataset.authTab));
     });
+
+    // 로그인 -> 비밀번호 찾기 전환 (로그인 칸에 적은 아이디 자동 이어받기)
+    if (els.openForgotPwBtn) {
+      els.openForgotPwBtn.addEventListener("click", () => {
+        const typedId = els.loginIdInput?.value.trim() || "";
+        setAuthMode("forgot");
+        if (typedId && els.resetIdInput) {
+          els.resetIdInput.value = typedId;
+        }
+        els.resetIdInput?.focus();
+      });
+    }
+
+    // 비밀번호 찾기 -> 로그인 돌아가기
+    if (els.backToLoginBtn) {
+      els.backToLoginBtn.addEventListener("click", () => {
+        setAuthMode("login");
+        els.loginIdInput?.focus();
+      });
+    }
+
     if (els.checkUsernameBtn) {
       els.checkUsernameBtn.addEventListener("click", checkUsernameAvailability);
     }

@@ -912,8 +912,7 @@
         </form>
       </div>
     </div>
-
-    <!-- 아이디 로그인 / 회원가입 모달 -->
+    <!-- 아이디 로그인 / 회원가입 / 비밀번호 찾기 모달 -->
     <div
       id="authModal"
       class="modal-backdrop hidden"
@@ -934,12 +933,12 @@
           </button>
         </div>
 
-        <p class="auth-guide-text">
+        <p id="authGuideText" class="auth-guide-text">
           로그인하지 않아도 바로 계산할 수 있어요. PC와 스마트폰에서 함께
           기록하거나 캐시 삭제 시 기록을 안전하게 보관하고 싶을 때 로그인하세요.
         </p>
 
-        <div class="auth-tabs" role="tablist">
+        <div id="authTabsWrap" class="auth-tabs" role="tablist">
           <button
             type="button"
             class="auth-tab active"
@@ -970,6 +969,17 @@
               placeholder="아이디 입력"
               autocomplete="username"
               required
+            />
+          </div>
+
+          <!-- [비밀번호 찾기 전용] 아이디 또는 이메일 입력 -->
+          <div class="field hidden" id="authResetIdGroup">
+            <label for="authResetIdInput">가입한 이메일 또는 아이디</label>
+            <input
+              type="text"
+              id="authResetIdInput"
+              placeholder="이메일 또는 아이디 입력"
+              autocomplete="email"
             />
           </div>
 
@@ -1030,9 +1040,11 @@
             />
           </div>
 
-          <!-- 공통: 비밀번호 -->
-          <div class="field">
-            <label for="authPasswordInput">비밀번호 (6자 이상)</label>
+          <!-- 공통: 비밀번호 (비밀번호 찾기 화면에서는 숨김) -->
+          <div class="field" id="authPasswordGroup">
+            <label id="authPasswordLabel" for="authPasswordInput"
+              >비밀번호 (6자 이상)</label
+            >
             <input
               type="password"
               id="authPasswordInput"
@@ -1043,9 +1055,11 @@
             />
           </div>
 
-          <!-- [회원가입 탭 전용] 비밀번호 확인 -->
+          <!-- [회원가입 · 새 비밀번호 설정 전용] 비밀번호 확인 -->
           <div class="field hidden" id="authPasswordConfirmGroup">
-            <label for="authPasswordConfirmInput">비밀번호 확인</label>
+            <label id="authPasswordConfirmLabel" for="authPasswordConfirmInput"
+              >비밀번호 확인</label
+            >
             <input
               type="password"
               id="authPasswordConfirmInput"
@@ -1135,6 +1149,20 @@
           <div class="modal-actions">
             <button type="submit" id="authSubmitBtn" class="btn btn-primary">
               로그인
+            </button>
+          </div>
+
+          <!-- [로그인 탭 전용] 비밀번호 찾기 버튼 -->
+          <div id="authForgotRow" class="auth-sub-action">
+            <button type="button" id="openForgotPwBtn" class="auth-link-btn">
+              비밀번호를 잊으셨나요? <strong>비밀번호 찾기</strong>
+            </button>
+          </div>
+
+          <!-- [비밀번호 찾기 전용] 로그인으로 돌아가기 -->
+          <div id="authBackLoginRow" class="auth-sub-action hidden">
+            <button type="button" id="backToLoginBtn" class="auth-link-btn">
+              ← 로그인 화면으로 돌아가기
             </button>
           </div>
         </form>

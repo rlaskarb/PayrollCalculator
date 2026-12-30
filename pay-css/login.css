@@ -293,6 +293,49 @@
   color: #e2e8f0;
 }
 
+/* 비밀번호 찾기 / 로그인 돌아가기 하단 보조 영역 */
+.auth-sub-action {
+  display: flex;
+  justify-content: center;
+  margin-top: 2px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.auth-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 0.82rem;
+  color: var(--text-muted, #94a3b8);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.auth-link-btn strong {
+  color: #7dd3fc;
+  font-weight: 700;
+}
+
+.auth-link-btn:hover {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.28);
+  color: var(--text, #f1f5f9);
+}
+
+.auth-link-btn:active {
+  transform: scale(0.98);
+}
+
 @media (max-width: 640px) {
   .header-controls {
     width: 100%;
