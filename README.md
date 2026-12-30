@@ -2,7 +2,8 @@
 
 ## [👉 출퇴근 월급 계산기 바로가기 (timepaycheck.com)](https://timepaycheck.com/)
 
-<img width="1530" height="3368" alt="image" src="https://github.com/user-attachments/assets/5624d420-6578-451d-b759-99f80fd17fff" />
+<img width="1605" height="3532" alt="screencapture-timepaycheck-2026-12-30-20_39_13" src="https://github.com/user-attachments/assets/57544b5e-6f2d-4243-b440-4213fc406943" />
+
 
 
 
