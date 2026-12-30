@@ -2,7 +2,8 @@
 
 ## [👉 출퇴근 월급 계산기 바로가기 (timepaycheck.com)](https://timepaycheck.com/)
 
-<img width="2560" height="3417" alt="image" src="https://github.com/user-attachments/assets/5e8c4927-dd96-49e5-a2c1-fcd549dc236e" />
+<img width="1530" height="3368" alt="image" src="https://github.com/user-attachments/assets/5624d420-6578-451d-b759-99f80fd17fff" />
+
 
 
 달력에 일별 출퇴근(주간·야간·특근·연차·휴무·결근)을 기록하면 근로시간, 각종 가산수당, 주휴·만근수당, 2026년 4대보험 및 3.3% 원천징수 공제액과 예상 실수령액을 자동 계산해 주는 웹 애플리케이션입니다.
