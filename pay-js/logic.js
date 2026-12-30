@@ -105,7 +105,7 @@
    * ========================================================================== */
   function calcDayWork(log, settings) {
     const empty = {
-      baseMin: 0, // 평일 기본근로 (연차·공휴일 포함, 1.0배)
+      baseMin: 0, // 평일 기본근로 (연차·반차·공휴일 포함, 1.0배)
       otMin: 0, // 평일 연장근로 (otRate)
       holMin: 0, // 특근 기본 8h 이내 (holRate)
       holOtMin: 0, // 특근 초과 8h 초과 (holOtRate)
@@ -129,12 +129,137 @@
       return { ...empty, baseMin: 480, totalMin: 480 };
     }
 
-    // 3) 일반 무급휴무 / 결근: 일당 근로시간 0 (주휴수당 인정 여부는 4번 섹션에서 별도 판정)
+    // 3) 반차 (오전/전반 반차: half_am, 오후/후반 반차: half_pm)
+    if (log.type === "half_am" || log.type === "half_pm") {
+      const LEAVE_MIN = 240; // 유급 반차 4시간
+      let rawStart = parseTimeToMin(log.start);
+      let endMin = parseTimeToMin(log.end);
+      if (rawStart === null || endMin === null) {
+        return { ...empty, baseMin: LEAVE_MIN, totalMin: LEAVE_MIN };
+      }
+
+      const isNightShift = log.shift === "night";
+      const stdStartBase = parseTimeToMin(settings.stdStart) ?? 510;
+      const dinnerCutBase = parseTimeToMin(settings.dinnerCut) ?? 1080;
+      const lunchBreakMin = Math.round((settings.lunchBreak || 0) * 60);
+      const dinnerBreakMin = Math.round((settings.dinnerBreak || 0) * 60);
+
+      // 야간 전반 반차(예: 01:30~05:30)는 자정 이후 출근이므로 익일(+24시간)로 보정
+      if (isNightShift && log.type === "half_am" && rawStart < 720) {
+        rawStart += 1440;
+        endMin += 1440;
+      }
+      if (endMin <= rawStart) {
+        endMin += 1440;
+      }
+
+      const refStartMin = isNightShift ? stdStartBase + 720 : stdStartBase;
+      const secondBreakEndMin = isNightShift
+        ? dinnerCutBase + 720
+        : dinnerCutBase;
+
+      // A) 오전(전반) 반차: 유급 4h 인정 + 실근로 4h 기본 + 4h 초과 잔업은 1.5배 연장
+      if (log.type === "half_am") {
+        const startMin = rawStart;
+        if (endMin <= startMin) {
+          return { ...empty, baseMin: LEAVE_MIN, totalMin: LEAVE_MIN };
+        }
+
+        const grossMin = endMin - startMin;
+        // 점심(야식)은 이미 지나고 출근하므로 차감 제외, 잔업 전 석식(조식)만 차감
+        const secondBreakStartMin = secondBreakEndMin - dinnerBreakMin;
+        const dinnerDeductMin =
+          dinnerBreakMin > 0
+            ? getOverlapMin(
+                startMin,
+                endMin,
+                secondBreakStartMin,
+                secondBreakEndMin,
+              )
+            : 0;
+
+        const rawNetMin = Math.max(0, grossMin - dinnerDeductMin);
+        const netMin = floorToUnit(rawNetMin, settings.timeUnit);
+
+        let nightRawMin =
+          getOverlapMin(startMin, endMin, 0, 360) +
+          getOverlapMin(startMin, endMin, 1320, 1800);
+
+        if (dinnerDeductMin > 0 && nightRawMin > 0) {
+          const breakInNight = getOverlapMin(
+            Math.max(startMin, secondBreakStartMin),
+            Math.min(endMin, secondBreakEndMin),
+            1320,
+            1800,
+          );
+          nightRawMin -= breakInNight;
+        }
+
+        const nightMin = Math.min(
+          netMin,
+          floorToUnit(Math.max(0, nightRawMin), settings.timeUnit),
+        );
+
+        const workBaseMin = Math.min(netMin, 240); // 실근로 기본 4시간
+        const otMin = Math.max(0, netMin - 240); // 4시간 초과분 -> 연장(1.5배)
+        const baseMin = LEAVE_MIN + workBaseMin; // 반차 4h + 실근로 4h = 8h
+
+        return {
+          baseMin,
+          otMin,
+          holMin: 0,
+          holOtMin: 0,
+          nightMin,
+          totalMin: baseMin + otMin,
+        };
+      }
+
+      // B) 오후(후반) 반차: 전반 실근로(점심 차감 후 최대 4h) + 유급 4h = 기본 8h (연장 없음)
+      const startMin = Math.max(rawStart, refStartMin);
+      if (endMin <= startMin) {
+        return { ...empty, baseMin: LEAVE_MIN, totalMin: LEAVE_MIN };
+      }
+
+      const cappedEndMin = Math.min(endMin, startMin + 240 + lunchBreakMin);
+      const grossMin = Math.max(0, cappedEndMin - startMin);
+
+      // 4시간 초과 체류 시 점심(야식) 휴게 차감 (12:30 퇴근 0분 차감 / 13:30 퇴근 1시간 차감)
+      const lunchDeductMin =
+        grossMin > 240 ? Math.min(lunchBreakMin, grossMin - 240) : 0;
+
+      const rawNetMin = Math.max(0, grossMin - lunchDeductMin);
+      const netMin = Math.min(240, floorToUnit(rawNetMin, settings.timeUnit));
+
+      let nightRawMin =
+        getOverlapMin(startMin, cappedEndMin, 0, 360) +
+        getOverlapMin(startMin, cappedEndMin, 1320, 1800);
+
+      if (isNightShift && nightRawMin > 0) {
+        nightRawMin -= lunchDeductMin;
+      }
+
+      const nightMin = Math.min(
+        netMin,
+        floorToUnit(Math.max(0, nightRawMin), settings.timeUnit),
+      );
+
+      const baseMin = LEAVE_MIN + netMin;
+      return {
+        baseMin,
+        otMin: 0,
+        holMin: 0,
+        holOtMin: 0,
+        nightMin,
+        totalMin: baseMin,
+      };
+    }
+
+    // 4) 일반 무급휴무 / 결근: 일당 근로시간 0 (주휴수당 인정 여부는 4번 섹션에서 별도 판정)
     if (log.type !== "work") {
       return empty;
     }
 
-    // 4) 정상근무(주간/야간) 시간 파싱
+    // 5) 정상근무(주간/야간) 시간 파싱
     const rawStart = parseTimeToMin(log.start);
     let endMin = parseTimeToMin(log.end);
     if (rawStart === null || endMin === null) return empty;
@@ -148,29 +273,23 @@
     const stdStartBase = parseTimeToMin(settings.stdStart) ?? 510; // 기본 08:30
     const dinnerCutBase = parseTimeToMin(settings.dinnerCut) ?? 1080; // 기본 18:00
 
-    // 주간은 설정값 그대로, 야간 교대는 +12시간(720분) 시프트 적용
-    // 예: 주간 출근 08:30 / 석식종료 18:00 -> 야간 출근 20:30 / 조식종료 06:00
     const refStartMin = isNightShift ? stdStartBase + 720 : stdStartBase;
     const secondBreakEndMin = isNightShift
       ? dinnerCutBase + 720
       : dinnerCutBase;
 
-    // [유지보수 포인트] 정규 출근 기준보다 일찍 찍힌 시간은 기준 시각부터 인정
-    // ※ 조출(조기 출근) 시간을 그대로 인정하려면 아래 줄을 `const startMin = rawStart;`로 변경하세요.
     const startMin = Math.max(rawStart, refStartMin);
     if (endMin <= startMin) return empty;
 
     const grossMin = endMin - startMin;
 
-    // 5) 휴게시간 자동 차감
+    // 6) 휴게시간 자동 차감
     const lunchBreakMin = Math.round((settings.lunchBreak || 0) * 60);
     const dinnerBreakMin = Math.round((settings.dinnerBreak || 0) * 60);
 
-    // 5-1) 본 식사(점심/야식) 휴게: 4시간(240분) 초과 근무 시 차감 (최소 4시간 보장)
     const lunchDeductMin =
       grossMin > 240 ? Math.min(lunchBreakMin, grossMin - 240) : 0;
 
-    // 5-2) 잔업 전 휴게(석식/조식): [종료시각 - 휴게시간 ~ 종료시각] 구간과 겹친 만큼만 정확히 차감
     const secondBreakStartMin = secondBreakEndMin - dinnerBreakMin;
     const dinnerDeductMin =
       dinnerBreakMin > 0
@@ -182,22 +301,20 @@
           )
         : 0;
 
-    // 6) 실근로시간 확정 및 시간 인정 단위(1/10/30분) 절사
+    // 7) 실근로시간 확정 및 시간 인정 단위(1/10/30분) 절사
     const rawNetMin = Math.max(0, grossMin - lunchDeductMin - dinnerDeductMin);
     const netMin = floorToUnit(rawNetMin, settings.timeUnit);
     if (netMin <= 0) return empty;
 
-    // 7) 야간근로(22:00 ~ 익일 06:00) 시간 계산
+    // 8) 야간근로(22:00 ~ 익일 06:00) 시간 계산
     let nightRawMin =
       getOverlapMin(startMin, endMin, 0, 360) +
       getOverlapMin(startMin, endMin, 1320, 1800);
 
-    // 야간 교대의 본 식사(1시간)는 심야 구간 안에서 발생하므로 야간 시간에서도 차감
     if (isNightShift && nightRawMin > 0) {
       nightRawMin -= lunchDeductMin;
     }
 
-    // 잔업 전 휴게(예: 야간 조식 05:30~06:00)가 22:00~06:00과 겹치는 만큼 야간 시간에서 차감
     if (dinnerDeductMin > 0 && nightRawMin > 0) {
       const breakInNight = getOverlapMin(
         Math.max(startMin, secondBreakStartMin),
@@ -213,7 +330,7 @@
       floorToUnit(Math.max(0, nightRawMin), settings.timeUnit),
     );
 
-    // 8) 평일 vs 특근(휴일근로) 분기 (8시간 = 480분 기준)
+    // 9) 평일 vs 특근(휴일근로) 분기 (8시간 = 480분 기준)
     if (log.isSpecial) {
       const holMin = Math.min(netMin, 480);
       const holOtMin = Math.max(0, netMin - 480);
@@ -298,7 +415,11 @@
       const isPublicHoliday =
         App.holidays && App.holidays.isPublicHoliday(dateStr);
 
-      if (logWithDate.type === "work") {
+      if (
+        logWithDate.type === "work" ||
+        logWithDate.type === "half_am" ||
+        logWithDate.type === "half_pm"
+      ) {
         hasActualWork = true;
 
         // 평일(월~금)에 특근 체크 시: 급여는 특근 배수로 계산하되 주휴 40h 판정에는 인정
@@ -460,13 +581,13 @@
     const payNightAdd = Math.round(
       (totals.nightMin / 60) * wage * settings.nightAddRate,
     );
-
-    // 4) 만근수당 계산 (일급 1일 = 8시간, 이번 달 결근 0일 + 실제 출근 1일 이상)
-    // ※ 추후 "월 기본근로 160시간 이상" 조건을 추가하려면 hasActualWorkInMonth 옆에 `&& totals.baseMin >= 9600`을 붙이면 됩니다.
+    // 4) 만근수당 계산 (고정 8h / 파견직 월차 정산형 8h - 연차·반차 차감)
     const hasAbsentInMonth = logs.some(
       (l) => l.type === "absent" || l.countsForWeeklyHoliday === false,
     );
-    const hasActualWorkInMonth = logs.some((l) => l.type === "work");
+    const hasActualWorkInMonth = logs.some(
+      (l) => l.type === "work" || l.type === "half_am" || l.type === "half_pm",
+    );
 
     let payFullAttend = 0;
     let fullAttendLabel = "(미적용)";
@@ -479,6 +600,29 @@
         fullAttendLabel = "(만근 달성 · 8h)";
       } else {
         fullAttendLabel = "(출근 대기)";
+      }
+    } else if (settings.fullAttendType === "month_leave") {
+      if (hasAbsentInMonth) {
+        fullAttendLabel = "(결근으로 제외)";
+      } else if (!hasActualWorkInMonth) {
+        fullAttendLabel = "(출근 대기)";
+      } else {
+        const usedLeaveHours = logs.reduce((sum, l) => {
+          if (l.type === "leave") return sum + 8;
+          if (l.type === "half_am" || l.type === "half_pm") return sum + 4;
+          return sum;
+        }, 0);
+        const remainHours = Math.max(0, 8 - usedLeaveHours);
+
+        if (remainHours === 8) {
+          payFullAttend = Math.round(8 * wage);
+          fullAttendLabel = "(만근 달성 · 8h)";
+        } else if (remainHours > 0) {
+          payFullAttend = Math.round(remainHours * wage);
+          fullAttendLabel = `(반차 차감 · ${remainHours}h)`;
+        } else {
+          fullAttendLabel = "(연차·반차 소진)";
+        }
       }
     }
 

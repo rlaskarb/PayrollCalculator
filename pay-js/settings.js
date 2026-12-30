@@ -11,6 +11,7 @@
 (function (App) {
   const {
     DEFAULT_MIN_WAGE,
+    SHIFT_DEFAULTS,
     formatWithComma,
     getCleanNumber,
     readNumber,
@@ -186,6 +187,67 @@
       fullAttendType:
         document.getElementById("fullAttendType")?.value || "none",
       manualIncomeTax: readNumber("manualIncomeTax", 0),
+    };
+  }
+
+  // 1) 정상근무용: 상단 설정(정규 출근 기준 + 8시간 + 점심 휴게)을 반영한 주간/야간 기본 출퇴근 시간 계산
+  function getDefaultShiftTimes(shift = "day") {
+    const isNight = shift === "night";
+    const fallback = isNight ? SHIFT_DEFAULTS.night : SHIFT_DEFAULTS.day;
+    const s = getSettings();
+    const baseStartStr = s.stdStart || SHIFT_DEFAULTS.day.start;
+    const lunchMin = Math.round((s.lunchBreak ?? 1) * 60);
+
+    if (!baseStartStr.includes(":")) {
+      return { start: fallback.start, end: fallback.end };
+    }
+
+    const [h, m] = baseStartStr.split(":").map(Number);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) {
+      return { start: fallback.start, end: fallback.end };
+    }
+
+    const startMin = (h * 60 + m + (isNight ? 720 : 0)) % 1440;
+    const endMin = (startMin + 480 + lunchMin) % 1440;
+
+    const toHHMM = (total) =>
+      `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+
+    return {
+      start: toHHMM(startMin),
+      end: toHHMM(endMin),
+    };
+  }
+
+  // 2) 반차용: 오전(전반) / 오후(후반) 기본 출퇴근 시간 계산
+  function getDefaultHalfShiftTimes(shift = "day", period = "am") {
+    const isNight = shift === "night";
+    const s = getSettings();
+    const baseStartStr = s.stdStart || SHIFT_DEFAULTS.day.start;
+    const lunchMin = Math.round((s.lunchBreak ?? 1) * 60);
+
+    let baseMin = 510; // 기본 08:30
+    if (baseStartStr.includes(":")) {
+      const [h, m] = baseStartStr.split(":").map(Number);
+      if (Number.isFinite(h) && Number.isFinite(m)) {
+        baseMin = h * 60 + m;
+      }
+    }
+
+    const shiftStartMin = (baseMin + (isNight ? 720 : 0)) % 1440;
+    const midPointMin = (shiftStartMin + 240 + lunchMin) % 1440;
+
+    // 오후(후반) 반차: 정규 출근 ~ (출근 + 4h + 점심) / 예: 08:30 ~ 13:30
+    // 오전(전반) 반차: (출근 + 4h + 점심) ~ 4시간 뒤 / 예: 13:30 ~ 17:30
+    const startMin = period === "pm" ? shiftStartMin : midPointMin;
+    const endMin = period === "pm" ? midPointMin : (midPointMin + 240) % 1440;
+
+    const toHHMM = (total) =>
+      `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+
+    return {
+      start: toHHMM(startMin),
+      end: toHHMM(endMin),
     };
   }
 
@@ -440,6 +502,8 @@
     reload,
     setActiveMonth,
     getSettings,
+    getDefaultShiftTimes,
+    getDefaultHalfShiftTimes,
     syncSettingLabels,
     loadSettings,
     saveSettings,

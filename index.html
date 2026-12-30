@@ -37,12 +37,12 @@
       name="naver-site-verification"
       content="c1d560f51ff2959ed14bd7b03f705b0a22bc8ff0"
     />
-    <link rel="canonical" href="https://timepaycheck.com/" />
     <title>출퇴근 연동 월급 계산기</title>
     <link rel="stylesheet" href="./pay-css/common.css" />
     <link rel="stylesheet" href="./pay-css/calendar.css" />
     <link rel="stylesheet" href="./pay-css/login.css" />
     <link rel="stylesheet" href="./pay-css/footer.css" />
+    <link rel="icon" type="image/png" href="./pay-img/icon-192.png" />
   </head>
   <body>
     <div class="container">
@@ -248,7 +248,8 @@
             <label for="fullAttendType">만근수당 (월 개근 시)</label>
             <select id="fullAttendType">
               <option value="none">미적용</option>
-              <option value="day8">일급 1일 (8h)</option>
+              <option value="day8">일급 1일 (고정)</option>
+              <option value="month_leave">월차 정산 (차감)</option>
             </select>
           </div>
         </div>
@@ -631,6 +632,7 @@
             <label for="shiftTypeInput">근무 구분</label>
             <select id="shiftTypeInput">
               <option value="work">정상근무</option>
+              <option value="half">반차</option>
               <option value="off">휴무</option>
               <option value="leave">연차</option>
               <option value="absent">결근</option>
@@ -661,6 +663,34 @@
                 aria-pressed="false"
               >
                 야간
+              </button>
+            </div>
+          </div>
+
+          <!-- 반차 선택 시에만 표시되는 오전(전반) / 오후(후반) 버튼 -->
+          <div class="field hidden" id="halfPeriodGroup">
+            <label id="halfPeriodLabel">반차 구분</label>
+            <input type="hidden" id="halfPeriodInput" value="am" />
+            <div
+              class="shift-toggle"
+              role="group"
+              aria-labelledby="halfPeriodLabel"
+            >
+              <button
+                type="button"
+                class="half-btn active"
+                data-half="am"
+                aria-pressed="true"
+              >
+                오전 반차
+              </button>
+              <button
+                type="button"
+                class="half-btn"
+                data-half="pm"
+                aria-pressed="false"
+              >
+                오후 반차
               </button>
             </div>
           </div>

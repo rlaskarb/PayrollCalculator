@@ -27,6 +27,16 @@
   // 근무 구분별 기본 속성 (일당 지급 여부 / 주휴수당 판정 유지 여부)
   const TYPE_RULES = {
     work: { label: "정상근무", isPaidDay: true, countsForWeeklyHoliday: true },
+    half_am: {
+      label: "오전 반차",
+      isPaidDay: true,
+      countsForWeeklyHoliday: true,
+    },
+    half_pm: {
+      label: "오후 반차",
+      isPaidDay: true,
+      countsForWeeklyHoliday: true,
+    },
     off: { label: "휴무", isPaidDay: false, countsForWeeklyHoliday: true },
     leave: { label: "연차", isPaidDay: true, countsForWeeklyHoliday: true },
     absent: { label: "결근", isPaidDay: false, countsForWeeklyHoliday: false },
@@ -77,6 +87,7 @@
 
     const rule = TYPE_RULES[type];
 
+    // 1) 정상근무
     if (type === "work") {
       const validShift = shift === "night" ? "night" : "day";
       const defaults = SHIFT_DEFAULTS[validShift];
@@ -91,6 +102,21 @@
       };
     }
 
+    // 2) 반차 (★ if (type === "work") 닫힌 중괄호 바깥으로 분리!)
+    if (type === "half_am" || type === "half_pm") {
+      const validShift = shift === "night" ? "night" : "day";
+      return {
+        type,
+        shift: validShift,
+        isSpecial: false,
+        start: raw.start || "",
+        end: raw.end || "",
+        isPaidDay: rule.isPaidDay,
+        countsForWeeklyHoliday: rule.countsForWeeklyHoliday,
+      };
+    }
+
+    // 3) 휴무 / 연차 / 결근
     return {
       type,
       shift: "",

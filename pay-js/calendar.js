@@ -33,32 +33,12 @@
   }
 
   // 상단 설정(정규 출근 기준 + 8시간 + 점심 휴게)을 반영한 주간/야간 기본 출퇴근 시간 계산
+
   function getDefaultShiftTimes(shift = "day") {
-    const isNight = shift === "night";
-    const fallback = isNight ? SHIFT_DEFAULTS.night : SHIFT_DEFAULTS.day;
-    const s = App.settings ? App.settings.getSettings() : null;
-    const baseStartStr = s?.stdStart || SHIFT_DEFAULTS.day.start;
-    const lunchMin = Math.round((s?.lunchBreak ?? 1) * 60);
-
-    if (!baseStartStr.includes(":")) {
-      return { start: fallback.start, end: fallback.end };
+    if (App.settings && App.settings.getDefaultShiftTimes) {
+      return App.settings.getDefaultShiftTimes(shift);
     }
-
-    const [h, m] = baseStartStr.split(":").map(Number);
-    if (!Number.isFinite(h) || !Number.isFinite(m)) {
-      return { start: fallback.start, end: fallback.end };
-    }
-
-    const startMin = (h * 60 + m + (isNight ? 720 : 0)) % 1440;
-    const endMin = (startMin + 480 + lunchMin) % 1440;
-
-    const toHHMM = (total) =>
-      `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-
-    return {
-      start: toHHMM(startMin),
-      end: toHHMM(endMin),
-    };
+    return shift === "night" ? SHIFT_DEFAULTS.night : SHIFT_DEFAULTS.day;
   }
 
   // 하루 예상 일당 배지 HTML 생성 (PC: "82,560원" / 모바일: "82,560")
@@ -89,6 +69,30 @@
             ${specialTag}
           </div>
           <span class="cal-time-text">${log.start}~${log.end}</span>
+          ${payHtml}
+        </div>
+      `;
+    }
+
+    if (log.type === "half_am" || log.type === "half_pm") {
+      const isNight = log.shift === "night";
+      const shiftMeta = SHIFT_DEFAULTS[log.shift] || SHIFT_DEFAULTS.day;
+      const periodLabel =
+        log.type === "half_am"
+          ? isNight
+            ? "전반반차"
+            : "오전반차"
+          : isNight
+            ? "후반반차"
+            : "오후반차";
+
+      return `
+        <div class="cal-log-info">
+          <div class="cal-tag-row">
+            <span class="cal-tag tag-half">${periodLabel}</span>
+            ${isNight ? `<span class="cal-tag ${shiftMeta.className}">야간</span>` : ""}
+          </div>
+          ${log.start && log.end ? `<span class="cal-time-text">${log.start}~${log.end}</span>` : ""}
           ${payHtml}
         </div>
       `;

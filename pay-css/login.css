@@ -110,9 +110,11 @@
   color: #0f172a;
 }
 
+.auth-modal-card input[type="text"],
 .auth-modal-card input[type="email"],
 .auth-modal-card input[type="password"] {
   width: 100%;
+  min-width: 0;
   min-height: 46px;
   padding: 10px 12px;
   font-size: 16px;
@@ -126,6 +128,50 @@
 .auth-modal-card input:focus {
   outline: none;
   border-color: var(--primary, #38bdf8);
+}
+
+.check-input-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.check-input-row input {
+  flex: 1;
+}
+
+.inline-check-btn {
+  min-height: 46px;
+  padding: 0 14px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+}
+
+.inline-check-btn:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.22);
+}
+
+.inline-check-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.field-hint {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+.field-hint.is-ok {
+  color: #6ee7b7;
+}
+
+.field-hint.is-error {
+  color: #fca5a5;
 }
 
 .auth-message {

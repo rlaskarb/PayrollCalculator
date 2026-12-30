@@ -405,7 +405,7 @@
         App.storage.enableCloudMode(logsMap, effectiveSettings);
         if (App.settings && App.settings.reload) App.settings.reload();
         if (App.calendar && App.calendar.render) App.calendar.render();
-        setSyncBadge("동기화됨", "ok");
+        setSyncBadge("로그인중", "ok");
       } catch (err) {
         console.error("클라우드 데이터 불러오기 실패:", err);
         setSyncBadge("불러오기 실패", "error");
@@ -479,10 +479,15 @@
       return;
     }
     els.authForm.reset();
-    // 펼쳐져 있던 약관 상세 닫기
+    // 펼쳐져 있던 약관 상세 닫기 및 버튼 문구 초기화
     document.querySelectorAll(".consent-detail").forEach((box) => {
       box.classList.add("hidden");
     });
+    // ★ 이 3줄만 추가
+    document.querySelectorAll("[data-consent-toggle]").forEach((btn) => {
+      btn.textContent = "보기";
+    });
+    // ★ 아래 두 줄은 그대로 유지!
     setAuthMode(defaultMode);
     els.authModal.classList.remove("hidden");
 

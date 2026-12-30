@@ -765,6 +765,39 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   display: none;
 }
 
+.tag-half {
+  background: rgba(45, 212, 191, 0.2);
+  color: #5eead4;
+}
+
+/* 반차 오전(전반) / 오후(후반) 버튼 */
+.half-btn {
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border, #333c52);
+  background-color: var(--bg, #0f1117);
+  color: var(--text-muted, #94a3b8);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.half-btn:hover {
+  border-color: #2dd4bf;
+  color: var(--text, #f1f5f9);
+}
+
+.half-btn.active {
+  background-color: rgba(45, 212, 191, 0.2);
+  border-color: #2dd4bf;
+  color: #5eead4;
+}
+
 /* ==========================================================================
  * 7. 태블릿 / 모바일 반응형 최적화
  * ========================================================================== */
@@ -1056,6 +1089,14 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     width: 8px;
     height: 8px;
     border-radius: 50%;
+  }
+
+  .shift-btn,
+  .bulk-shift-btn,
+  .half-btn {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 0.94rem;
   }
 }
 
