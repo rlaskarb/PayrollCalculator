@@ -1,26 +1,23 @@
 {
-  "name": "TimePayCheck - 출퇴근 월급계산기",
-  "short_name": "TimePayCheck",
-  "description": "시급·연장·특근·야간·주휴·만근수당과 4대보험·3.3% 실수령액을 달력에 기록하고 계산하는 출퇴근 월급계산기",
-  "start_url": "./",
-  "scope": "./",
+  "name": "내월급 - 출퇴근 월급 계산기",
+  "short_name": "내월급",
+  "description": "출퇴근 기록 · 예상 월급 자동 계산",
+  "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0f1117",
-  "theme_color": "#0f1117",
-  "lang": "ko",
+  "background_color": "#f2f4f7",
+  "theme_color": "#3182f6",
   "icons": [
     {
-      "src": "./pay-img/icon-192.png",
+      "src": "/pay-img/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
-      "src": "./pay-img/icon-512.png",
+      "src": "/pay-img/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
