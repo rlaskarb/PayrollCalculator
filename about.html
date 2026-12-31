@@ -3,21 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>서비스 소개 - TimePayCheck 출퇴근 월급 계산기</title>
+    <title>서비스 소개 - 내월급 · 출퇴근 월급 계산기</title>
     <meta
       name="description"
-      content="TimePayCheck 출퇴근 월급 계산기의 핵심 기능, 주·야간 교대 및 휴게시간 자동 차감, 주휴·만근수당, 4대보험과 3.3% 급여 계산 기준을 안내합니다."
+      content="내월급(TimePayCheck) 출퇴근 월급 계산기의 핵심 기능, 주·야간 교대 및 휴식시간 자동 차감, 주휴수당·예상 주급·만근수당, 2026·2027년 4대보험과 3.3%·2.2% 급여 계산 기준을 안내합니다."
     />
-    <!-- 1. 모바일 상단 상태바 색상 -->
     <meta name="theme-color" content="#e7f0fd" />
-
-    <!-- 2. SUIT 글씨체 (메인과 통일) -->
+    <link rel="canonical" href="https://timepaycheck.com/about.html" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css"
     />
+    <link
+      rel="stylesheet"
+      as="style"
+      crossorigin
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css"
+    />
 
-    <!-- 3. 새 브라우저 탭 로고 -->
+    <!-- PWA · 브라우저 탭 로고 -->
+    <link rel="manifest" href="./manifest.json" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link
       rel="icon"
@@ -32,25 +37,22 @@
       href="/pay-img/icon-192.png"
     />
     <link
-      rel="stylesheet"
-      as="style"
-      crossorigin
-      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css"
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="/pay-img/apple-touch-icon.png"
     />
-    <link rel="canonical" href="https://timepaycheck.com/about.html" />
-    <link rel="manifest" href="./manifest.json" />
-    <link rel="apple-touch-icon" href="./pay-img/icon-192.png" />
+
     <link rel="stylesheet" href="./pay-css/subpage.css" />
   </head>
   <body>
     <div class="sub-container">
       <!-- 상단 헤더 -->
       <header class="sub-header">
-        <a href="./" class="brand-link" aria-label="TimePayCheck 홈으로 이동">
+        <a href="./" class="brand-link" aria-label="내월급 홈으로 이동">
           <svg
             viewBox="0 0 40 40"
-            width="36"
-            height="36"
+            width="38"
+            height="38"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
             aria-hidden="true"
@@ -58,56 +60,88 @@
             <defs>
               <linearGradient
                 id="tpcAboutGrad"
-                x1="4"
-                y1="4"
-                x2="36"
-                y2="36"
+                x1="0"
+                y1="0"
+                x2="40"
+                y2="40"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop offset="0%" stop-color="#38bdf8" />
-                <stop offset="100%" stop-color="#34d399" />
+                <stop offset="0%" stop-color="#3182f6" />
+                <stop offset="100%" stop-color="#1b64da" />
               </linearGradient>
             </defs>
+            <rect width="40" height="40" rx="11" fill="url(#tpcAboutGrad)" />
+            <rect x="9" y="12" width="20" height="17" rx="3.5" fill="#ffffff" />
             <rect
-              x="2"
-              y="2"
-              width="36"
-              height="36"
-              rx="10"
-              fill="url(#tpcAboutGrad)"
-              fill-opacity="0.16"
-              stroke="url(#tpcAboutGrad)"
-              stroke-width="2"
+              x="13"
+              y="9"
+              width="2.8"
+              height="5.5"
+              rx="1.4"
+              fill="#ffffff"
+            />
+            <rect
+              x="22.2"
+              y="9"
+              width="2.8"
+              height="5.5"
+              rx="1.4"
+              fill="#ffffff"
+            />
+            <line
+              x1="9"
+              y1="17"
+              x2="29"
+              y2="17"
+              stroke="#3182f6"
+              stroke-width="1.6"
+            />
+            <rect
+              x="12.5"
+              y="19.5"
+              width="3"
+              height="2.6"
+              rx="0.7"
+              fill="#3182f6"
+            />
+            <rect
+              x="17.5"
+              y="19.5"
+              width="3"
+              height="2.6"
+              rx="0.7"
+              fill="#3182f6"
+            />
+            <rect
+              x="12.5"
+              y="23.8"
+              width="3"
+              height="2.6"
+              rx="0.7"
+              fill="#3182f6"
             />
             <circle
-              cx="20"
-              cy="20"
-              r="10"
-              stroke="#38bdf8"
-              stroke-width="2.2"
+              cx="27.5"
+              cy="27.5"
+              r="6.5"
+              fill="#0ca678"
+              stroke="#1b64da"
+              stroke-width="1.5"
             />
             <path
-              d="M20 14.5V20L24 22.5"
-              stroke="#e2e8f0"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <circle cx="29" cy="29" r="5" fill="#0f1117" />
-            <path
-              d="M26.8 29L28.3 30.5L31.4 27.4"
-              stroke="#34d399"
-              stroke-width="2"
+              d="M24.7 27.6L26.6 29.5L30.4 25.6"
+              stroke="#ffffff"
+              stroke-width="2.1"
               stroke-linecap="round"
               stroke-linejoin="round"
             />
           </svg>
           <span class="brand-name-wrap">
             <span class="brand-name-row">
-              <span class="brand-name">출퇴근 월급 계산기</span>
-              <span class="brand-pill">TimePayCheck</span>
+              <span class="brand-name">내월급</span>
+              <span class="brand-pill">출퇴근 월급 계산기</span>
             </span>
-            <span class="brand-sub">일별 출퇴근 연동 실수령액 명세서</span>
+            <span class="brand-sub">출퇴근 기록 · 예상 월급 자동 계산</span>
           </span>
         </a>
 
@@ -122,39 +156,39 @@
 
       <!-- 히어로 -->
       <section class="sub-hero">
-        <span class="hero-badge">About TimePayCheck</span>
+        <span class="hero-badge">About 내월급 · TimePayCheck</span>
         <h1>
           복잡한 교대·잔업·특근 급여를<br />달력 한 장으로 투명하게 확인하세요
         </h1>
         <p>
-          <strong>TimePayCheck(timepaycheck.com)</strong>는 시급제 근로자,
-          주·야간 교대 근무자, 아르바이트 및 현장직 종사자가 매일의 출퇴근
-          기록을 달력에 남기고 예상 세전·세후 실수령액을 손쉽게 검증할 수 있도록
-          만든 무료 웹 도구입니다.
+          <strong>내월급(timepaycheck.com)</strong>은 시급제 근로자, 주·야간
+          교대 근무자, 파견·계약직, 아르바이트 종사자가 매일의 출퇴근 기록을
+          달력에 남기고 예상 월급과 주급, 세후 실수령액을 한눈에 확인할 수
+          있도록 만든 무료 웹 계산기입니다.
         </p>
         <div class="hero-meta">
-          <span>무료 이용 · 비로그인 즉시 시작</span>
-          <span>PC · 모바일 PWA 지원</span>
-          <span>2026년 4대보험 요율 · 법정 공휴일 반영</span>
+          <span>무료 이용 · 가입 없이 바로 시작</span>
+          <span>PC · 모바일 앱 설치(PWA) 지원</span>
+          <span>2026·2027 4대보험 · 3.3% / 2.2% 반영</span>
         </div>
       </section>
 
       <!-- 1. 기획 배경 -->
       <section class="doc-section">
-        <h2><span class="sec-num">01</span> 왜 TimePayCheck를 만들었나요?</h2>
+        <h2><span class="sec-num">01</span> 왜 내월급을 만들었나요?</h2>
         <p>
-          단순 월급 계산기는 고정된 월급만 나누어 보여주기 때문에, 잔업 시간이
-          매일 달라지거나 주간·야간 교대, 주말 특근, 연차, 공휴일이 섞이는 실제
-          근무 환경을 반영하기 어렵습니다. 엑셀로 직접 수식을 관리하자니
-          모바일에서 입력하기 번거롭고, 매년 시급이 바뀔 때마다 지난 달 기록까지
-          함께 바뀌어 버리는 불편함도 큽니다.
+          일반 월급 계산기는 고정된 월급만 나누어 보여주기 때문에, 잔업 시간이
+          매일 달라지거나 주간·야간 교대, 주말 특근, 반차, 연차, 공휴일이 섞이는
+          실제 근무 환경을 반영하기 어렵습니다. 엑셀로 직접 관리하자니
+          스마트폰에서 입력하기 번거롭고, 해가 바뀌어 시급이나 보험 요율이
+          달라지면 지난 달 기록까지 같이 바뀌어 버리는 불편함도 큽니다.
         </p>
         <p>
-          TimePayCheck는 이러한 현장의 불편함을 줄이기 위해
-          <strong>달력 기반 일별 기록</strong>과
-          <strong>월별 급여 기준 설정 저장</strong>, 그리고
-          <strong>실제 급여명세서 형태의 지급·공제 분해</strong>를 한 화면에
-          담았습니다.
+          <strong>내월급(TimePayCheck)</strong>은 이런 불편을 줄이기 위해
+          <strong>달력 기반 출퇴근 기록</strong>과
+          <strong>달별 급여·세금 기준 자동 저장</strong>, 그리고
+          <strong>실제 명세서 형태의 지급·공제·주차별 주급 계산</strong>을 한
+          화면에 담았습니다.
         </p>
       </section>
 
@@ -163,60 +197,62 @@
         <h2><span class="sec-num">02</span> 주요 기능 안내</h2>
         <div class="feature-grid">
           <article class="feature-card">
-            <h3>⏱️ 휴게시간 · 절사 단위 자동 계산</h3>
+            <h3>⏱️ 근무·휴식시간 · 반차 자동 계산</h3>
             <p>
-              정규 출근 기준과 점심(야식)·저녁(조식) 휴게시간을 설정하면 4시간
-              초과 근무 및 잔업 구간에 맞춰 실근로시간을 자동으로 차감합니다.
-              회사 규정에 맞게 <strong>1분 / 10분 / 30분 단위 절사</strong>를
-              선택할 수 있습니다.
+              정규 출근 시간과 점심(야식)·저녁(조식) 휴식 시간을 설정하면 4시간
+              초과 근무와 잔업 시작 시간에 맞춰 실근로시간이 자동 계산돼요.
+              <strong>오전·오후 반차(4시간 유급)</strong>와 회사 기준에 따른
+              <strong>1분 / 10분 / 30분 단위 계산</strong>도 지원합니다.
             </p>
           </article>
 
           <article class="feature-card">
-            <h3>🌙 주·야간 교대 및 일괄 채우기</h3>
+            <h3>🌙 주·야간 교대 · 특근 · 일괄 채우기</h3>
             <p>
               주간과 야간(22:00~06:00 가산)을 버튼 한 번으로 전환하고,
-              주말·공휴일 특근(8시간 이내/초과 배수 분리)까지 정확히 계산합니다.
-              일괄 채우기 모달로 기간·요일·교대별 반복 근무도 한 번에 입력할 수
-              있습니다.
+              주말·공휴일 특근(8시간 이내/초과 배수 분리)까지 정확히 나눠
+              계산해요. 일괄 채우기로 기간·요일·교대별 반복 근무와 공휴일 유급
+              휴무도 한 번에 입력할 수 있습니다.
             </p>
           </article>
 
           <article class="feature-card">
-            <h3>📅 주휴수당 · 공휴일 · 만근수당</h3>
+            <h3>📅 주휴수당 3종 · 예상 주급 · 만근수당</h3>
             <p>
-              일요일(주휴일) 귀속 기준으로 월~금 5일간의 인정 시간을 자동
-              판정하며, 월말 잔여 평일은 다음 달 1주차로 자연스럽게 이월됩니다.
-              법정 공휴일 유급(8시간), 연차 인정, 결근 시 제외 규칙과
-              만근수당까지 지원합니다.
+              주휴수당은 <strong>평일 40h(8시간 고정)</strong>,
+              <strong>15h↑ 비례(알바·교대제, 최대 8시간)</strong>,
+              <strong>미적용</strong> 중 고를 수 있어요. 주차 카드에서 월~일
+              <strong>주 총근무시간과 세전 예상 주급</strong>을 바로 확인하고,
+              만근수당(<strong>일급 1일 / 월차 차감</strong>)도 함께 계산돼요.
             </p>
           </article>
 
           <article class="feature-card">
-            <h3>🧾 4대보험(2026) · 3.3% 즉시 비교</h3>
+            <h3>🧾 2026·2027 4대보험 · 3.3% / 2.2%</h3>
             <p>
-              국민연금(4.75%), 건강보험(3.595%), 장기요양보험(건보료의 13.14%),
-              고용보험(0.9%) 및 간이세액 추정치와 3.3% 사업소득 원천징수를 상단
-              탭 클릭 한 번으로 비교할 수 있으며, 비과세 식대와 소득세 직접
-              입력도 가능합니다.
+              달력 연도에 맞춰 <strong>2026년·2027년 4대보험 요율</strong>이
+              자동 적용되며(2027년 국민연금 5.0%, 건보 3.595%, 장기요양 13.90%,
+              고용 1.0%), <strong>3.3%와 2027년 개정 2.2% 공제</strong>도 버튼
+              한 번으로 비교할 수 있어요. 비과세 수당과 소득세 [직접 수정]도
+              지원합니다.
             </p>
           </article>
 
           <article class="feature-card">
-            <h3>📌 달별 시급·기준 설정 자동 상속</h3>
+            <h3>📌 달별 시급·세금·주휴 기준 자동 이월</h3>
             <p>
-              연초 시급 인상이나 수당 변경이 생겨도 지난 달 명세서가
-              덮어씌워지지 않습니다. 바뀐 달의 기준만 수정해 두면 이전 달은 기존
-              기준을 유지하고, 이후 달은 새 기준을 자동으로 이어받습니다.
+              시급이 오르거나(2026년 10,320원 · 2027년 10,700원) 공제·주휴
+              방식이 바뀌어도 지난 달 명세서는 그대로 유지돼요. 기준이 바뀐 달만
+              고쳐두면 다음 달에도 변경된 기준이 자동으로 이어집니다.
             </p>
           </article>
 
           <article class="feature-card">
-            <h3>☁️ 비로그인 즉시 사용 & 클라우드 동기화</h3>
+            <h3>☁️ 가입 없이 바로 사용 · 내 기록 보관</h3>
             <p>
-              별도 가입 없이 브라우저 로컬 저장소로 바로 체험할 수 있고, PC와
-              스마트폰을 함께 쓰거나 기록을 안전하게 백업하고 싶을 때만
-              선택적으로 로그인하여 클라우드 동기화를 사용할 수 있습니다.
+              별도 가입 없이 접속 즉시 이 기기에 임시 저장하며 무료로 쓸 수
+              있어요. 휴대폰과 PC에서 같이 보거나 기록이 지워지지 않게 안전하게
+              보관하고 싶을 때만 선택적으로 로그인해 이용하세요.
             </p>
           </article>
         </div>
@@ -229,11 +265,11 @@
           <details class="faq-item">
             <summary>회원가입 없이도 모든 기능을 무료로 쓸 수 있나요?</summary>
             <p>
-              네, 출퇴근 달력 기록, 월별 시급 설정, 주휴·만근수당 계산, 4대보험
-              및 3.3% 공제 계산까지 모든 핵심 기능을 회원가입 없이 무료로 이용할
-              수 있습니다. 다만 비로그인 상태의 기록은 현재 기기 브라우저에만
-              저장되므로, 기기 변경이나 캐시 삭제에 대비하려면 로그인을
-              권장합니다.
+              네, 출퇴근 달력 기록, 달별 시급·주휴 설정, 예상 주급·만근수당,
+              4대보험 및 3.3%·2.2% 공제 계산까지 모든 기능을 회원가입 없이
+              무료로 쓸 수 있어요. 다만 비로그인 기록은 지금 사용 중인 기기에만
+              임시 저장되므로, 기기를 바꾸거나 인터넷 기록 삭제에 대비하려면
+              로그인해 두시는 걸 권장합니다.
             </p>
           </details>
 
@@ -242,31 +278,30 @@
               실제 회사 급여명세서와 금액이 조금 다를 수 있나요?
             </summary>
             <p>
-              사업장마다 시급 산정 방식, 상여금·고정수당 포함 여부, 10원 미만
-              절사 기준, 주휴수당 귀속 기준일(일요일 vs 금요일), 간이세액표 적용
-              구간이 다를 수 있습니다. 상단의 근무·급여 기준 설정과 공제 내역의
-              [직접 수정] 기능을 사업장 명세서에 맞춰 조정하면 오차를 크게 줄일
-              수 있습니다.
+              회사마다 시급 계산 방식, 고정수당·상여금 포함 여부, 10원 미만 처리
+              기준, 주휴수당 기준일, 소득세 적용 구간이 다를 수 있어요.
+              근무·급여 기준 설정과 공제 내역의 <strong>[직접 수정]</strong>을
+              내 명세서에 맞춰 조정해 두면 차이를 크게 줄일 수 있습니다.
             </p>
           </details>
 
           <details class="faq-item">
             <summary>스마트폰에서 앱처럼 홈 화면에 추가할 수 있나요?</summary>
             <p>
-              네, PWA(웹 앱)를 지원합니다. 스마트폰 브라우저(크롬·삼성
+              네, 웹 앱(PWA)을 지원해요. 스마트폰 브라우저(크롬·삼성
               인터넷·사파리) 메뉴에서 <strong>[홈 화면에 추가]</strong> 또는
-              <strong>[앱 설치]</strong>를 누르면 일반 앱처럼 아이콘을 눌러 바로
-              실행할 수 있습니다.
+              <strong>[앱 설치]</strong>를 누르면 바탕화면에
+              <strong>내월급</strong> 아이콘이 생겨 앱처럼 바로 열 수 있습니다.
             </p>
           </details>
         </div>
 
         <div class="callout-box is-warn">
-          <strong>면책 안내:</strong> TimePayCheck에서 제공하는 급여, 수당,
-          4대보험 및 세금 계산 결과는 사용자가 입력한 기준에 따른 참고용
+          <strong>면책 안내:</strong> 내월급(TimePayCheck)에서 제공하는 급여,
+          수당, 4대보험 및 세금 계산 결과는 사용자가 입력한 기준에 따른 참고용
           예상치입니다. 법적 효력을 갖지 않으며, 최종 급여 정산 및 세무 신고는
-          소속 사업장 인사·급여 담당자 또는 국세청·관계 기관의 공식 기준을
-          확인해 주시기 바랍니다.
+          소속 사업장 급여 담당자 또는 국세청·관계 기관의 공식 기준을 확인해
+          주시기 바랍니다.
         </div>
       </section>
 
@@ -279,7 +314,10 @@
           순차적으로 개선 반영하겠습니다.
         </p>
         <ul class="doc-list">
-          <li><strong>서비스명:</strong> TimePayCheck (출퇴근 월급 계산기)</li>
+          <li>
+            <strong>서비스명:</strong> 내월급 · TimePayCheck (출퇴근 월급
+            계산기)
+          </li>
           <li><strong>웹사이트:</strong> https://timepaycheck.com</li>
           <li>
             <strong>문의 이메일:</strong>
@@ -297,7 +335,7 @@
             있습니다.</span
           >
         </div>
-        <a href="./" class="cta-btn">출퇴근 월급 계산기 열기 →</a>
+        <a href="./" class="cta-btn">내월급 계산기 열기 →</a>
       </div>
 
       <!-- 푸터 -->
@@ -315,7 +353,7 @@
           발생할 수 있습니다.
         </p>
         <p class="footer-copy">
-          © 2026 TimePayCheck (timepaycheck.com). All rights reserved.
+          © 2026 내월급 · TimePayCheck (timepaycheck.com). All rights reserved.
         </p>
       </footer>
     </div>
