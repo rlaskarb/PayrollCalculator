@@ -1,10 +1,10 @@
 /**
  * ============================================================================
- * 출퇴근 월급계산기 - 월별 근무·급여 기준 설정 관리 (settings.js)
+ * 출퇴근 월급계산기 - 월별 근무·급여 기준 & 공제방식 설정 관리 (settings.js)
  * ----------------------------------------------------------------------------
- * - 달력 월(YYYY-MM)별로 근무·급여 기준 설정 전체를 저장
- * - 저장 기록이 없는 달은 가장 가까운 이전 달의 설정을 자동으로 상속
- * - 이전 기록도 없으면 기존 저장값(하위 호환) 또는 기본 최저시급 기준 적용
+ * - 달력 월(YYYY-MM)별로 근무·급여 기준 및 공제방식(4대보험/3.3%/2.2%) 전체 저장
+ * - 저장 기록이 없는 달은 가장 가까운 이전 달의 설정을 자동으로 이월(상속)
+ * - 이전 기록이 전혀 없는 신규 사용자에게는 연도별 최저시급(2026: 10,320 / 2027: 10,700) 적용
  * - 비로그인은 localStorage, 로그인은 기존 Supabase user_settings.settings 사용
  * ============================================================================
  */
@@ -19,7 +19,7 @@
     saveRawSettings,
   } = App.storage;
 
-  // 월별 저장 대상 설정 ID (근무·급여 기준 13개 + 소득세 직접입력)
+  // 월별 저장 대상 DOM 입력 ID (근무·급여 기준 13개 + 소득세 직접입력)
   const SETTING_IDS = [
     "hourlyWage",
     "timeUnit",
@@ -37,13 +37,16 @@
     "manualIncomeTax",
   ];
 
+  const VALID_TAX_MODES = ["insurance", "freelance", "freelance22"];
+
   // 천 단위 콤마를 적용할 입력칸 ID 목록
   const COMMA_FIELD_IDS = ["hourlyWage", "nonTaxable"];
   const MONTH_KEY_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-  // HTML 초기 기본값 스냅샷 (로그인 전 첫 화면 및 기본 기준 복원용)
+  // HTML 초기 기본값 스냅샷
   const defaultValues = {};
   let activeMonthKey = "";
+  let activeTaxMode = "insurance"; // "insurance" | "freelance" (3.3%) | "freelance22" (2.2%)
   let currentSourceInfo = { source: "default", sourceMonthKey: null };
   let saveTimer = null;
   let isDirty = false;
@@ -58,10 +61,23 @@
     return `${y}년 ${Number(m)}월`;
   }
 
+  function getDefaultMinWageForMonth(monthKey) {
+    if (MONTH_KEY_REGEX.test(monthKey)) {
+      const year = Number(monthKey.slice(0, 4));
+      if (year >= 2027) return "10,700";
+    }
+    return formatWithComma(DEFAULT_MIN_WAGE) || "10,320";
+  }
+
+  function normalizeTaxMode(mode) {
+    return VALID_TAX_MODES.includes(mode) ? mode : "insurance";
+  }
+
   function sanitizeSnapshot(raw) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const snap = {};
     let hasAny = false;
+
     SETTING_IDS.forEach((id) => {
       if (raw[id] !== undefined && raw[id] !== null && raw[id] !== "") {
         snap[id] = COMMA_FIELD_IDS.includes(id)
@@ -70,10 +86,16 @@
         hasAny = true;
       }
     });
+
+    if (VALID_TAX_MODES.includes(raw.taxMode)) {
+      snap.taxMode = raw.taxMode;
+      hasAny = true;
+    }
+
     return hasAny ? snap : null;
   }
 
-  // 기존 평면 설정과 새 월별 설정(version: 2)을 모두 안전하게 읽기
+  // 기존 평면 설정과 월별 설정(version: 2)을 모두 안전하게 읽기
   function normalizeStore(raw) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       return { version: 2, fallback: null, byMonth: {} };
@@ -98,7 +120,6 @@
       };
     }
 
-    // 기존 버전에서 저장돼 있던 단일 설정 객체는 fallback으로 자동 호환
     return {
       version: 2,
       fallback: sanitizeSnapshot(raw),
@@ -122,7 +143,7 @@
     };
   }
 
-  // 현재 달에 적용할 설정 찾기: [해당 월 저장값] -> [직전 월 상속] -> [기존 저장값] -> [기본값]
+  // 현재 달에 적용할 설정 찾기: [해당 월 저장값] -> [직전 월 이월] -> [기존 저장값] -> [기본값]
   function resolveMonthConfig(store, monthKey) {
     if (
       MONTH_KEY_REGEX.test(monthKey) &&
@@ -172,7 +193,7 @@
     return {
       hourlyWage: wageEl
         ? getCleanNumber(wageEl.value)
-        : getCleanNumber(DEFAULT_MIN_WAGE),
+        : getCleanNumber(getDefaultMinWageForMonth(activeMonthKey)),
       timeUnit: readNumber("timeUnit", 1),
       stdStart: document.getElementById("stdStart")?.value || "08:30",
       lunchBreak: readNumber("lunchBreak", 1),
@@ -187,6 +208,7 @@
       fullAttendType:
         document.getElementById("fullAttendType")?.value || "none",
       manualIncomeTax: readNumber("manualIncomeTax", 0),
+      taxMode: activeTaxMode,
     };
   }
 
@@ -237,8 +259,6 @@
     const shiftStartMin = (baseMin + (isNight ? 720 : 0)) % 1440;
     const midPointMin = (shiftStartMin + 240 + lunchMin) % 1440;
 
-    // 오후(후반) 반차: 정규 출근 ~ (출근 + 4h + 점심) / 예: 08:30 ~ 13:30
-    // 오전(전반) 반차: (출근 + 4h + 점심) ~ 4시간 뒤 / 예: 13:30 ~ 17:30
     const startMin = period === "pm" ? shiftStartMin : midPointMin;
     const endMin = period === "pm" ? midPointMin : (midPointMin + 240) % 1440;
 
@@ -270,16 +290,19 @@
     }
   }
 
-  // 상단 부제목, 월 기준 배지, 명세서 배수 문구를 현재 설정값과 동기화
+  function syncTaxToggleButtons() {
+    const toggleBtns = document.querySelectorAll(".tax-toggle button");
+    toggleBtns.forEach((btn) => {
+      const isActive = btn.dataset.mode === activeTaxMode;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-selected", String(isActive));
+    });
+  }
+
+  // 월 기준 배지, 공제 탭 버튼, 명세서 배수 문구를 현재 설정값과 동기화
+  // (헤더 부제목 #headerSubtitle은 index.html의 짧은 문구를 유지하므로 덮어쓰지 않음)
   function syncSettingLabels() {
     const s = getSettings();
-
-    const subtitleEl = document.getElementById("headerSubtitle");
-    if (subtitleEl) {
-      const unitText =
-        s.timeUnit === 1 ? "1분 단위 계산" : `${s.timeUnit}분 단위 절사`;
-      subtitleEl.textContent = `${unitText} · 휴게시간 자동 차감 · 4대보험 / 3.3% 명세서`;
-    }
 
     const updateRateHint = (id, rate, isAdditive = false) => {
       const el = document.getElementById(id);
@@ -304,6 +327,7 @@
       toggleTaxBtn.classList.toggle("active", hasManual);
     }
 
+    syncTaxToggleButtons();
     updateMonthBadge();
   }
 
@@ -317,10 +341,14 @@
   function resetToDefaults() {
     SETTING_IDS.forEach((id) => {
       const el = document.getElementById(id);
-      if (el && defaultValues[id] !== undefined) {
+      if (!el) return;
+      if (id === "hourlyWage") {
+        el.value = getDefaultMinWageForMonth(activeMonthKey);
+      } else if (defaultValues[id] !== undefined) {
         el.value = defaultValues[id];
       }
     });
+    activeTaxMode = "insurance";
   }
 
   function loadSettings() {
@@ -342,6 +370,7 @@
             : val;
         }
       });
+      activeTaxMode = normalizeTaxMode(resolved.values.taxMode);
     }
   }
 
@@ -354,6 +383,7 @@
         ? String(getCleanNumber(el.value))
         : el.value;
     });
+    data.taxMode = activeTaxMode;
     return data;
   }
 
@@ -383,6 +413,13 @@
     } else {
       syncSettingLabels();
     }
+  }
+
+  // 상단 공제 방식(4대보험 / 3.3% / 2.2%) 변경 시 현재 달에 저장 + 이후 달 자동 이월
+  function setTaxMode(mode) {
+    const nextMode = normalizeTaxMode(mode);
+    activeTaxMode = nextMode;
+    persistCurrentMonth(true);
   }
 
   // 달력에서 월이 바뀔 때 호출 (calendar.js 연동)
@@ -433,19 +470,19 @@
       month || now.getMonth() + 1,
     );
 
-    // 1) HTML 초기 기본값 스냅샷 저장 (기본 시급은 storage.js의 DEFAULT_MIN_WAGE 기준)
+    // 1) HTML 초기 기본값 스냅샷 저장
     SETTING_IDS.forEach((id) => {
       const el = document.getElementById(id);
       if (!el) return;
       if (id === "hourlyWage") {
-        el.value = formatWithComma(DEFAULT_MIN_WAGE);
+        el.value = getDefaultMinWageForMonth(activeMonthKey);
       } else if (COMMA_FIELD_IDS.includes(id)) {
         el.value = formatWithComma(el.value || "0") || "0";
       }
       defaultValues[id] = el.value;
     });
 
-    // 2) 공제 내역 - 근로소득세 직접 수정 토글
+    // 2) 공제 내역 - 소득세 직접 수정 토글
     const toggleManualTaxBtn = document.getElementById("toggleManualTaxBtn");
     const manualTaxBox = document.getElementById("manualTaxBox");
     const manualIncomeTaxInput = document.getElementById("manualIncomeTax");
@@ -469,10 +506,12 @@
           scheduleSaveSettings();
         });
 
-        // 클릭만 했다가 수정 없이 빠져나갈 때는 해당 월을 불필요하게 저장하지 않음
         el.addEventListener("blur", (e) => {
           if (e.target.value.trim() === "") {
-            e.target.value = id === "hourlyWage" ? DEFAULT_MIN_WAGE : "0";
+            e.target.value =
+              id === "hourlyWage"
+                ? getDefaultMinWageForMonth(activeMonthKey)
+                : "0";
             isDirty = true;
           }
           if (isDirty || saveTimer) {
@@ -501,6 +540,7 @@
     init,
     reload,
     setActiveMonth,
+    setTaxMode,
     getSettings,
     getDefaultShiftTimes,
     getDefaultHalfShiftTimes,

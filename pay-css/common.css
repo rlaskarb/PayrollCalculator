@@ -59,6 +59,16 @@ body {
   gap: 18px;
 }
 
+/* 입력칸·선택창·버튼까지 동일한 Pretendard 글씨체 강제 통일 */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
+}
+
 /* ==========================================================================
  * 상단 헤더
  * ========================================================================== */
@@ -79,9 +89,10 @@ body {
 }
 
 .title-group p {
-  font-size: 0.86rem;
+  font-size: clamp(0.76rem, 3.2vw, 0.86rem);
   color: var(--text-sub);
   margin-top: 2px;
+  white-space: nowrap;
 }
 
 .header-controls {
@@ -272,6 +283,19 @@ body {
   font-weight: 800;
   font-size: 1.02rem;
   color: var(--text);
+}
+
+.payslip-grid > .card {
+  display: flex;
+  flex-direction: column;
+}
+
+.payslip-grid .slip-list {
+  margin-bottom: 14px;
+}
+
+.payslip-grid .slip-total {
+  margin-top: auto;
 }
 
 .hidden {

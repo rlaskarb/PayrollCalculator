@@ -23,7 +23,7 @@
   const NICKNAME_REGEX = /^[가-힣a-zA-Z0-9_]{2,12}$/;
 
   const DEFAULT_GUIDE_TEXT =
-    "로그인하지 않아도 바로 계산할 수 있어요. PC와 스마트폰에서 함께 기록하거나 캐시 삭제 시 기록을 안전하게 보관하고 싶을 때 로그인하세요.";
+    "로그인 없이 바로 계산할 수 있어요. 휴대폰과 PC에서 같이 보거나 기록이 지워지지 않게 보관하려면 로그인하세요.";
 
   let client = null;
   let activeUserId = null;
@@ -523,7 +523,7 @@
     if (els.authModalTitle) {
       if (isForgot) els.authModalTitle.textContent = "비밀번호 찾기";
       else if (isReset) els.authModalTitle.textContent = "새 비밀번호 설정";
-      else els.authModalTitle.textContent = "클라우드 동기화";
+      else els.authModalTitle.textContent = "로그인 · 내 기록 보관";
     }
     if (els.authGuideText) {
       if (isForgot) {
@@ -593,6 +593,7 @@
 
     showHint(els.usernameCheckHint, "");
     showHint(els.nicknameCheckHint, "");
+    showHint(els.pwConfirmHint, "");
     showAuthMessage("");
   }
 
