@@ -414,18 +414,25 @@
   }
 
   /* ==========================================================================
-   * 4. 주차별 주휴수당 판정 엔진
+   * 4. 주차별 주휴수당 · 주 총근무시간 · 예상 주급 계산 엔진
+   *    - full40 : 월~금 40시간 이상 시 8시간 지급
+   *    - part15 : 월~일 15시간 이상 시 비례 지급 (최대 8시간)
+   *    - none   : 주휴수당 미적용 (주차별 근무시간·예상 주급만 집계)
    * ========================================================================== */
-  function evaluateWeekdaySpan(monDate, allLogs, settings) {
-    let baseMin = 0;
-    let offCreditMin = 0;
-    let specialCreditMin = 0;
-    let unpaidOffDays = 0;
-    let hasActualWork = false;
-    let hasAbsent = false;
+  function evaluateWeekSpan(monDate, allLogs, settings, juhyuType = "full40") {
+    const qualifyDays = juhyuType === "part15" ? 7 : 5;
+
+    let baseMin = 0; // 주휴 판정 대상 기본근로 (정상근무 + 연차 + 공휴일)
+    let offCreditMin = 0; // 일반 무급 휴무(off)의 주휴 인정 보정 시간
+    let specialCreditMin = 0; // 특근의 주휴 인정 시간 (일 8h 이내)
+    let unpaidOffDays = 0; // 일반 무급 휴무 일수
+    let hasActualWork = false; // 실제 출근 1일 이상 여부
+    let hasAbsent = false; // 결근 1일 이상 여부
+    let weekWorkedMin = 0; // 월~일 7일간 전체 총근무시간 (잔업·특근 포함)
+    let weekDayPay = 0; // 월~일 7일간 일당 합계 (주휴수당 제외)
     const rawWeekLogs = [];
 
-    for (let offset = 0; offset < 5; offset++) {
+    for (let offset = 0; offset < 7; offset++) {
       const curDate = new Date(
         monDate.getFullYear(),
         monDate.getMonth(),
@@ -436,13 +443,21 @@
       if (!rawLog) continue;
 
       const logWithDate = { date: dateStr, ...rawLog };
+      const work = calcDayWork(logWithDate, settings);
+
+      // 1) 일주일(월~일) 총근무시간 및 일당 합계는 기준과 무관하게 7일 전체 집계
+      weekWorkedMin += work.totalMin;
+      weekDayPay += calcDayPay(logWithDate, settings);
+
+      // 2) 주휴수당 판정 대상 기간 (full40: 월~금 5일 / part15: 월~일 7일)
+      if (offset >= qualifyDays) continue;
+
       rawWeekLogs.push(logWithDate);
 
       if (logWithDate.countsForWeeklyHoliday === false) {
         hasAbsent = true;
       }
 
-      const work = calcDayWork(logWithDate, settings);
       baseMin += work.baseMin;
 
       const isPublicHoliday =
@@ -480,11 +495,15 @@
       unpaidOffDays,
       hasActualWork,
       hasAbsent,
+      weekWorkedMin,
+      weekDayPay,
     };
   }
 
   function calcWeeklyHoliday(year, month, allLogs, settings) {
     const lastDate = new Date(year, month, 0).getDate();
+    const juhyuType = settings.juhyuType || "full40";
+    const wage = settings.hourlyWage || 0;
     const weeks = [];
     let weekNo = 0;
     let lastSundayDay = 0;
@@ -493,62 +512,108 @@
 
     for (let day = 1; day <= lastDate; day++) {
       const d = new Date(year, month - 1, day);
-      if (d.getDay() !== 0) continue;
+      if (d.getDay() !== 0) continue; // 일요일(주휴일) 귀속 기준
 
       weekNo += 1;
       lastSundayDay = day;
 
       const monDate = new Date(year, month - 1, day - 6);
-      const friDate = new Date(year, month - 1, day - 2);
-      const evalResult = evaluateWeekdaySpan(monDate, allLogs, settings);
+      const endDate =
+        juhyuType === "part15"
+          ? new Date(year, month - 1, day) // 월~일
+          : new Date(year, month - 1, day - 2); // 월~금
+      const evalResult = evaluateWeekSpan(
+        monDate,
+        allLogs,
+        settings,
+        juhyuType,
+      );
 
       let status = "wait";
       let badgeText = "대기";
       let grantedMin = 0;
 
-      if (evalResult.hasAbsent) {
+      if (juhyuType === "none") {
+        status = "wait";
+        badgeText = "미적용";
+      } else if (evalResult.hasAbsent) {
         status = "absent";
         badgeText = "제외";
-      } else if (evalResult.qualifyMin >= 2400 && evalResult.hasActualWork) {
-        status = "pass";
-        badgeText = "지급";
-        grantedMin = 480;
-        eligibleWeeks += 1;
-        totalJuhyuMin += 480;
-      } else if (evalResult.qualifyMin >= 2400 && !evalResult.hasActualWork) {
-        status = "short";
-        badgeText = "출근 없음";
-      } else if (evalResult.qualifyMin > 0) {
-        status = "short";
-        badgeText = "미달";
+      } else if (juhyuType === "part15") {
+        // 주 15시간(900분) 이상 시 비례 지급: (주 소정근로 / 40) * 8 = min(시간, 40h) / 5
+        if (evalResult.qualifyMin >= 900 && evalResult.hasActualWork) {
+          status = "pass";
+          badgeText = "지급";
+          grantedMin = Math.round(Math.min(evalResult.qualifyMin, 2400) / 5);
+          eligibleWeeks += 1;
+          totalJuhyuMin += grantedMin;
+        } else if (evalResult.qualifyMin >= 900 && !evalResult.hasActualWork) {
+          status = "short";
+          badgeText = "출근 없음";
+        } else if (evalResult.qualifyMin > 0) {
+          status = "short";
+          badgeText = "미달";
+        }
+      } else {
+        // 기본 풀타임: 월~금 40시간(2400분) 이상 시 8시간(480분) 지급
+        if (evalResult.qualifyMin >= 2400 && evalResult.hasActualWork) {
+          status = "pass";
+          badgeText = "지급";
+          grantedMin = 480;
+          eligibleWeeks += 1;
+          totalJuhyuMin += 480;
+        } else if (evalResult.qualifyMin >= 2400 && !evalResult.hasActualWork) {
+          status = "short";
+          badgeText = "출근 없음";
+        } else if (evalResult.qualifyMin > 0) {
+          status = "short";
+          badgeText = "미달";
+        }
       }
+
+      const juhyuPay = Math.round((grantedMin / 60) * wage);
 
       weeks.push({
         weekNo,
-        label: `${weekNo}주차 (${formatShortDate(monDate)}~${formatShortDate(friDate)})`,
+        juhyuType,
+        label: `${weekNo}주차 (${formatShortDate(monDate)}~${formatShortDate(endDate)})`,
         baseMin: evalResult.baseMin,
         qualifyMin: evalResult.qualifyMin,
         unpaidOffDays: evalResult.unpaidOffDays,
+        weekWorkedMin: evalResult.weekWorkedMin,
+        weekGrossPay: evalResult.weekDayPay + juhyuPay,
         status,
         badgeText,
         grantedMin,
       });
     }
 
+    // 월말 마지막 일요일 이후 남은 기간 (다음 달 이월)
     if (lastSundayDay < lastDate) {
       const carryMon = new Date(year, month - 1, lastSundayDay + 1);
-      const carryFri = new Date(year, month - 1, lastSundayDay + 5);
+      const carryEnd =
+        juhyuType === "part15"
+          ? new Date(year, month - 1, lastSundayDay + 7)
+          : new Date(year, month - 1, lastSundayDay + 5);
       const nextMonthNum = month === 12 ? 1 : month + 1;
-      const carryEval = evaluateWeekdaySpan(carryMon, allLogs, settings);
+      const carryEval = evaluateWeekSpan(
+        carryMon,
+        allLogs,
+        settings,
+        juhyuType,
+      );
 
       weeks.push({
         weekNo: weekNo + 1,
-        label: `이월 (${formatShortDate(carryMon)}~${formatShortDate(carryFri)})`,
+        juhyuType,
+        label: `이월 (${formatShortDate(carryMon)}~${formatShortDate(carryEnd)})`,
         baseMin: carryEval.baseMin,
         qualifyMin: carryEval.qualifyMin,
         unpaidOffDays: carryEval.unpaidOffDays,
+        weekWorkedMin: carryEval.weekWorkedMin,
+        weekGrossPay: carryEval.weekDayPay,
         status: "carryover",
-        badgeText: `${nextMonthNum}월 지급`,
+        badgeText: juhyuType === "none" ? "월말" : `${nextMonthNum}월 지급`,
         grantedMin: 0,
       });
     }
@@ -839,8 +904,6 @@
     setText("kpiGrossPay", formatWon(earnings.grossPay));
     setText("kpiTotalTax", formatWon(deduction.total, true));
     setText("kpiTotalHours", formatHours(earnings.totalRecognizedMin));
-    setText("lblFullAttend", earnings.fullAttendLabel);
-    setText("payFullAttend", formatWon(earnings.payFullAttend));
 
     // 7-2) 지급 내역 (세전)
     setText(
@@ -851,7 +914,9 @@
 
     setText(
       "lblJuhyuHours",
-      `(${earnings.weekly.eligibleWeeks}주 · ${formatHours(earnings.weekly.totalJuhyuMin)})`,
+      settings.juhyuType === "none"
+        ? "(미적용)"
+        : `(${earnings.weekly.eligibleWeeks}주 · ${formatHours(earnings.weekly.totalJuhyuMin)})`,
     );
     setText("payJuhyu", formatWon(earnings.payJuhyu));
 
@@ -879,6 +944,9 @@
     );
     setText("payNightAdd", formatWon(earnings.payNightAdd));
 
+    setText("lblFullAttend", earnings.fullAttendLabel);
+    setText("payFullAttend", formatWon(earnings.payFullAttend));
+
     setText("sumGross", formatWon(earnings.grossPay));
 
     // 7-3) 공제 내역 UI 및 금액 반영
@@ -895,21 +963,48 @@
     }
     setText("sumDeduction", formatWon(deduction.total, true));
 
-    // 7-4) 주차별 주휴수당 판정 카드
-    renderWeekSummary(earnings.weekly.weeks);
+    // 7-4) 주차별 주휴수당 · 주급 카드
+    renderWeekSummary(earnings.weekly.weeks, settings);
   }
 
-  function renderWeekSummary(weeks) {
+  function renderWeekSummary(weeks, settings = {}) {
     const container = document.getElementById("weekSummary");
     if (!container) return;
+
+    const juhyuType = settings.juhyuType || "full40";
+    const ruleTextMap = {
+      full40: "평일 40h↑ · 주휴 8h (세전)",
+      part15: "주 15h↑ 비례 · 교대/알바 (세전)",
+      none: "주휴 미적용 · 세전 주급",
+    };
+    setText("weekRuleSubtitle", ruleTextMap[juhyuType] || ruleTextMap.full40);
 
     container.innerHTML = weeks
       .map((w) => {
         const chipClass = `week-chip is-${w.status}${w.status === "pass" ? " pass" : ""}`;
+
+        // 주휴 판정 기준 표시
+        let mainHoursHtml = "";
+        if (juhyuType === "none") {
+          mainHoursHtml = `<strong class="num">총 ${formatHours(w.weekWorkedMin)}</strong>`;
+        } else if (juhyuType === "part15") {
+          const grantNote =
+            w.grantedMin > 0
+              ? ` <span class="week-juhyu-grant">(+${formatHours(w.grantedMin)})</span>`
+              : "";
+          mainHoursHtml = `<strong class="num">${formatHours(w.qualifyMin)} / 15h↑${grantNote}</strong>`;
+        } else {
+          mainHoursHtml = `<strong class="num">${formatHours(w.qualifyMin)} / 40h</strong>`;
+        }
+
+        // 휴무 안내 문구 축약
         const subNote =
-          w.unpaidOffDays > 0
-            ? `<span class="slip-sub week-sub-note">휴무 ${w.unpaidOffDays}일 인정 (실근로 ${formatHours(w.baseMin)})</span>`
+          juhyuType !== "none" && w.unpaidOffDays > 0
+            ? `<span class="slip-sub week-sub-note">휴무 ${w.unpaidOffDays}일 포함</span>`
             : "";
+
+        // 하단 라벨 축약 (주 총근무 -> 총근무 / 예상 주급 -> 주급)
+        const payLabel = w.status === "carryover" ? "이월 주급" : "주급";
 
         return `
           <div class="${chipClass}">
@@ -924,8 +1019,18 @@
                 <span class="badge-text">${w.badgeText}</span>
               </span>
             </div>
-            <strong class="num">${formatHours(w.qualifyMin)} / 40h</strong>
+            ${mainHoursHtml}
             ${subNote}
+            <div class="week-meta-list">
+              <div class="week-meta-row">
+                <span>주 총근무</span>
+                <strong class="num">${formatHours(w.weekWorkedMin)}</strong>
+              </div>
+              <div class="week-meta-row">
+                <span>${payLabel}</span>
+                <strong class="num week-pay-val">${formatWon(w.weekGrossPay)}</strong>
+              </div>
+            </div>
           </div>
         `;
       })

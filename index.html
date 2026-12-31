@@ -274,6 +274,15 @@
               <option value="month_leave">월차 차감</option>
             </select>
           </div>
+          <!-- 설정 카드 안 -->
+          <div class="field">
+            <label for="juhyuType">주휴수당</label>
+            <select id="juhyuType">
+              <option value="full40">평일 40h</option>
+              <option value="part15">15h↑ 비례</option>
+              <option value="none">미적용</option>
+            </select>
+          </div>
         </div>
       </details>
 
@@ -517,8 +526,10 @@
       <!-- 6. 주차별 주휴수당 판정 -->
       <section class="card">
         <div class="card-header">
-          <h2 class="card-title">주차별 주휴수당 판정</h2>
-          <span class="slip-sub">평일 40시간 이상·결근 없으면 8시간 지급</span>
+          <h2 class="card-title">주차별 주휴 · 주급</h2>
+          <span class="slip-sub" id="weekRuleSubtitle"
+            >평일 40h↑ · 주휴 8h (세전)</span
+          >
         </div>
         <div class="week-grid" id="weekSummary">
           <div class="week-chip">
@@ -564,57 +575,60 @@
         <div class="guide-grid">
           <article class="guide-card">
             <h3>
-              <span aria-hidden="true">⏱️</span> 근로시간 · 휴식시간 자동 차감
+              <span aria-hidden="true">⏱️</span> 근무시간 · 휴식시간 자동 계산
             </h3>
             <p>
-              <strong>TimePayCheck</strong>는 출퇴근 시각을 바탕으로
-              기본·연장·특근·야간 근무시간을 자동으로 나눠 계산해요. 4시간 초과
-              근무 시 점심(야간 교대는 야식) 휴식이 차감되며, 잔업 시작 시간에
-              맞춰 저녁 휴식도 겹치는 분만큼 정확히 반영됩니다. 회사 기준에 따라
-              <strong>1분 / 10분 / 30분 단위</strong>로 계산할 수 있어요.
+              출퇴근 시간만 입력하면 기본·잔업·특근·야간 시간이 자동으로
+              나뉘어요. 4시간 넘게 일하면 점심(야간은 야식) 휴식이 빠지고, 잔업
+              시작 시간에 맞춰 저녁 휴식도 자동 반영됩니다.
+              <strong>오전·오후 반차(4시간 유급)</strong>와
+              <strong>1분 / 10분 / 30분 단위 계산</strong>도 회사 기준에 맞게
+              고를 수 있어요.
             </p>
           </article>
 
           <article class="guide-card">
             <h3>
-              <span aria-hidden="true">📅</span> 주휴수당 · 공휴일 · 만근수당
-              기준
+              <span aria-hidden="true">📅</span> 주휴수당 · 예상 주급 · 만근수당
             </h3>
             <p>
-              주차별 주휴수당은 해당 주의
-              <strong>일요일(주휴일)이 속한 달</strong>을 기준으로 평일 40시간
-              이상 근무하고 결근이 없으면 8시간이 지급돼요. 월말 남은 평일은
-              다음 달 1주차로 자동 이월되며, 연차와 법정 공휴일 휴무는 유급
-              8시간으로 인정됩니다. 만근수당은 <strong>일급 1일</strong> 또는
-              <strong>월차 차감</strong> 방식을 고를 수 있어요.
+              주휴수당은 <strong>평일 40h(8시간 고정)</strong>,
+              <strong>15h↑ 비례(알바·교대제, 최대 8시간)</strong>,
+              <strong>미적용</strong> 중 선택할 수 있어요. 주차 카드의
+              <strong>주 총근무</strong>는 월~일 전체 근무시간(잔업·특근
+              포함)이고, <strong>주급</strong>은 그 주 일당에 주휴수당을 더한
+              세전 금액이에요(이월 주는 일당만 표시). 만근수당은
+              <strong>일급 1일</strong> 또는 <strong>월차 차감</strong>으로
+              계산돼요.
             </p>
           </article>
 
           <article class="guide-card">
             <h3>
               <span aria-hidden="true">🧾</span> 4대보험(2026·2027) · 3.3% /
-              2.2% 안내
+              2.2%
             </h3>
             <p>
-              상단 버튼으로 <strong>4대보험</strong>과
-              <strong>3.3% · 2.2% 공제</strong>를 달마다 따로 저장하고 비교할 수
-              있어요. 4대보험은 달력 연도에 맞춰 2026년·2027년 요율이 자동
-              적용됩니다. 식대 등 비과세 수당은 세금 계산에서 빠지며, 실제
-              명세서와 맞추고 싶다면 <strong>[직접 수정]</strong>으로 소득세를
-              입력해 두세요.
+              상단 버튼에서 <strong>4대보험</strong>과
+              <strong>3.3% · 2.2% 공제</strong>를 바로 비교할 수 있어요.
+              4대보험은 달력 연도에 맞춰
+              <strong>2026·2027년 요율이 자동 적용</strong>되며, 2027년부터
+              낮아진 <strong>2.2% 공제</strong>도 지원합니다. 식대 등 비과세
+              수당은 세금에서 빠지고, 실제 명세서와 맞추려면
+              <strong>[직접 수정]</strong>으로 소득세를 입력해 보세요.
             </p>
           </article>
 
           <article class="guide-card">
             <h3>
-              <span aria-hidden="true">☁️</span> 월별 기준 저장 및 기록 보관
+              <span aria-hidden="true">☁️</span> 달별 설정 유지 · 내 기록 보관
             </h3>
             <p>
-              가입 없이 바로 모든 기능을 무료로 쓸 수 있으며, 입력한 출퇴근
-              기록과 <strong>달별 시급·공제 방식</strong>은 이 기기에 임시
-              저장돼요. 시급이나 세금 방식이 바뀐 달만 고치면 다음 달에도 그대로
-              이어집니다. 휴대폰과 PC에서 같이 보거나 기록을 안전하게 보관하려면
-              로그인 후 이용해 주세요.
+              가입 없이 바로 무료로 쓸 수 있고, 입력한 출퇴근 기록과
+              <strong>달별 시급·세금·주휴 기준</strong>은 이 기기에 임시
+              저장돼요. 기준이 바뀐 달만 수정하면 다음 달에도 그대로 이어집니다.
+              휴대폰과 PC에서 같이 보거나 기록이 지워지지 않게 보관하려면 로그인
+              후 이용해 주세요.
             </p>
           </article>
         </div>

@@ -830,6 +830,46 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   display: none;
 }
 
+.week-juhyu-grant {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0ca678;
+}
+
+.week-meta-list {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border, #e5e8eb);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.week-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--text-sub, #4e5968);
+}
+
+.week-meta-row strong {
+  color: var(--text, #191f28);
+  font-weight: 700;
+}
+
+.week-meta-row .week-pay-val {
+  color: var(--primary, #3182f6);
+  font-weight: 800;
+}
+
+@media (max-width: 1024px) {
+  .week-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* ==========================================================================
  * 7. 태블릿 / 모바일 반응형 최적화 (달력 시간 1줄 고정 핵심)
  * ========================================================================== */

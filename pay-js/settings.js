@@ -34,6 +34,7 @@
     "nonTaxable",
     "dependents",
     "fullAttendType",
+    "juhyuType",
     "manualIncomeTax",
   ];
 
@@ -207,6 +208,7 @@
       dependents: readNumber("dependents", 1),
       fullAttendType:
         document.getElementById("fullAttendType")?.value || "none",
+      juhyuType: document.getElementById("juhyuType")?.value || "full40",
       manualIncomeTax: readNumber("manualIncomeTax", 0),
       taxMode: activeTaxMode,
     };
